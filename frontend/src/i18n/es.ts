@@ -9,8 +9,15 @@ export const es = {
     subtitle: 'Postres, salados, bebidas y combos recién hechos. Armá tu pedido y envialo por WhatsApp.',
   },
   nav: {
+    loginButton: 'Iniciar sesión',
+    loginShort: 'Ingresar',
     cartButton: 'Ver carrito',
     itemsCount: (count: number) => (count === 1 ? '1 producto' : `${count} productos`),
+  },
+  authPreview: {
+    title: 'Iniciar sesión',
+    subtitle: 'Próximamente podrás acceder con tu cuenta para ver tus pedidos y participar en sorteos.',
+    close: 'Entendido',
   },
   catalog: {
     searchPlaceholder: 'Buscar quesillo, tequeños, combos...',

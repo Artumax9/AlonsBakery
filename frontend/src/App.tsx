@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCategories, fetchProducts } from './api/products';
+import { LoginPreviewModal } from './components/ui/LoginPreviewModal';
 import { Toast } from './components/ui/Toast';
 import { CartProvider } from './features/cart/CartContext';
 import { CartDrawer } from './features/cart/CartDrawer';
@@ -27,6 +28,7 @@ function StorefrontContent() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderResponse | null>(null);
@@ -90,6 +92,7 @@ function StorefrontContent() {
 
       if (window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
         setToastMessage(null);
+        setIsLoginOpen(false);
         setIsCartOpen(true);
         return;
       }
@@ -107,13 +110,22 @@ function StorefrontContent() {
 
   const handleOpenProductDetail = useCallback((product: Product) => {
     setIsCartOpen(false);
+    setIsLoginOpen(false);
     setSelectedProduct(product);
   }, []);
 
   const handleOpenCart = useCallback(() => {
     setSelectedProduct(null);
+    setIsLoginOpen(false);
     setToastMessage(null);
     setIsCartOpen(true);
+  }, []);
+
+  const handleOpenLogin = useCallback(() => {
+    setSelectedProduct(null);
+    setIsCartOpen(false);
+    setToastMessage(null);
+    setIsLoginOpen(true);
   }, []);
 
   const handleResetFilters = () => {
@@ -122,16 +134,20 @@ function StorefrontContent() {
   };
 
   return (
-    <StoreLayout cartItemCount={itemCount} onOpenCart={handleOpenCart}>
-      <section className="mb-6 rounded-2xl bg-gradient-to-br from-amber-800 via-amber-700 to-orange-700 p-5 text-white shadow-sm sm:p-7">
+    <StoreLayout
+      searchSlot={<SearchBar value={searchQuery} onChange={setSearchQuery} />}
+      cartItemCount={itemCount}
+      onOpenLogin={handleOpenLogin}
+      onOpenCart={handleOpenCart}
+    >
+      <section className="mb-5 rounded-2xl bg-gradient-to-br from-amber-800 via-amber-700 to-orange-700 p-5 text-white shadow-sm sm:p-7">
         <p className="text-xs font-bold tracking-wider text-amber-200 uppercase">
           {es.brand.tagline}
         </p>
         <p className="mt-2 max-w-2xl text-sm text-amber-50 sm:text-base">{es.brand.subtitle}</p>
       </section>
 
-      <div className="mb-6 space-y-3">
-        <SearchBar value={searchQuery} onChange={setSearchQuery} />
+      <div className="mb-5">
         <CategoryTabs
           categories={categories}
           selectedCategory={selectedCategory}
@@ -169,6 +185,8 @@ function StorefrontContent() {
           onAddToCart={handleAddToCart}
         />
       )}
+
+      <LoginPreviewModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
 
       {toastMessage && !isCartOpen && (
         <Toast

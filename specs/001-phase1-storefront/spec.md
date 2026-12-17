@@ -93,7 +93,7 @@ When ready to buy, the customer opens checkout, enters their name, phone number,
 ### Functional Requirements
 
 - **FR-001**: System MUST provide a catalog of Venezuelan food, desserts, drinks, and ready-to-order combos organized into four categories: `desserts` (`Postres`), `savory` (`Salados`), `drinks` (`Bebidas`), and `combos` (`Combos`).
-- **FR-002**: System MUST allow customers to browse all catalog products, filter by category (including `Combos`), and search by text across product names and descriptions (case-insensitive and accent-insensitive).
+- **FR-002**: System MUST allow customers to browse all catalog products, filter by category (including `Combos`), and search by text across product names and descriptions (case-insensitive and accent-insensitive) via a compact search input integrated into the main navigation header alongside a login icon button (ready for Phase 2 authentication) and the cart button.
 - **FR-003**: System MUST provide a dedicated detail view for each individual product or combo showing image, full name, full description (including combo contents), category label, formatted price in `ARS`, and availability status.
 - **FR-004**: System MUST display all customer-facing UI text in Spanish (`es`) and all prices and totals in Argentine Pesos (`ARS`) for Phase 1.
 - **FR-005**: System MUST structure UI text through centralized localization dictionaries and price rendering through a dedicated currency formatter so future phases can enable English (`en`) and additional currencies (`USD`, `VES`) in any combination without rewriting Phase 1 components or order logic.

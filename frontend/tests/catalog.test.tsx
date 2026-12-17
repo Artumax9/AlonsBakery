@@ -139,4 +139,23 @@ describe('Catalog browsing, search, categories, and details (US1 & US2)', () => 
     ).toBeInTheDocument();
     expect(within(soldOutDialog).getByRole('button', { name: /agotado/i })).toBeDisabled();
   });
+
+  it('places compact search and login icon button in the main header next to cart', async () => {
+    render(<App />);
+    await screen.findByText('Quesillo Tradicional');
+
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('searchbox', { name: /buscar productos/i })).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: /ver carrito/i })).toBeInTheDocument();
+
+    const loginButton = within(header).getByRole('button', { name: /iniciar sesión/i });
+    expect(loginButton).toBeInTheDocument();
+
+    fireEvent.click(loginButton);
+    const loginDialog = screen.getByRole('dialog', { name: /iniciar sesión/i });
+    expect(within(loginDialog).getByText(/próximamente/i)).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /iniciar sesión/i })).not.toBeInTheDocument();
+  });
 });
