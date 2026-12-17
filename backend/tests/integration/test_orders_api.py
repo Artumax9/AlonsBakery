@@ -91,6 +91,17 @@ def test_post_order_rejects_invalid_inputs_and_client_price_tampering(client: Te
     )
     assert bad_phone_resp.status_code == 422
 
+    # Quantity above per-item max (30) must be rejected
+    too_many_resp = client.post(
+        "/api/v1/orders",
+        json={
+            "customer_name": "María González",
+            "customer_phone": "+54 9 11 5555-1234",
+            "items": [{"product_id": "quesillo-tradicional", "quantity": 31}],
+        },
+    )
+    assert too_many_resp.status_code == 422
+
     # Missing order GET
     missing_order = client.get("/api/v1/orders/AB-20261217-9999")
     assert missing_order.status_code == 404

@@ -1,9 +1,11 @@
 import { ProductCategory } from '../types/storefront';
 
+export const MAX_ITEM_QUANTITY = 30;
+
 export const es = {
   brand: {
     name: "Alon's Bakery",
-    tagline: 'Sabores artesanales de Venezuela en Argentina',
+    tagline: 'Sabores artesanales de Venezuela y Argentina con cariño y amor venezolanos',
     subtitle: 'Postres, salados, bebidas y combos recién hechos. Armá tu pedido y envialo por WhatsApp.',
   },
   nav: {
@@ -31,6 +33,12 @@ export const es = {
     addedFeedback: 'Agregado',
     unavailable: 'Agotado',
     viewDetails: 'Ver detalle',
+    inCartBadge: (count: number) => `En carrito: ${count}`,
+    qtyInputLabel: (name: string) => `Cantidad para ${name}`,
+    decreaseQtyFor: (name: string) => `Disminuir cantidad para ${name}`,
+    increaseQtyFor: (name: string) => `Aumentar cantidad para ${name}`,
+    maxQuantityNotice:
+      'Máximo 30 unidades por producto. Para pedidos mayores, consultanos por WhatsApp.',
   },
   detail: {
     close: 'Cerrar detalle',
@@ -49,7 +57,13 @@ export const es = {
     total: 'Total',
     removeItem: 'Eliminar producto',
     checkoutButton: 'Continuar al pedido',
+    continueShopping: 'Seguir comprando',
     stickyBarAction: 'Ver pedido',
+  },
+  toast: {
+    addedItem: (quantity: number, name: string) => `Agregaste ${quantity}x ${name} al carrito`,
+    viewCart: 'Ver carrito',
+    dismiss: 'Cerrar notificación',
   },
   checkout: {
     title: 'Confirmar pedido',

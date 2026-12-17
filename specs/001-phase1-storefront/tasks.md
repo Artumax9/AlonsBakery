@@ -152,6 +152,18 @@ description: "Actionable, TDD-ordered task list for Phase 1 Storefront MVP"
 
 ---
 
+## Phase 8: Cart & Catalog Interactive UX Polish (Approved Iteration)
+
+**Purpose**: Inline card quantity stepper (1–30), responsive side cart drawer vs. mobile toast feedback, backdrop/Esc close + scroll lock across all overlays, and consistent max-30 validation.
+
+- [x] T043 [P] Update backend order tests to enforce max 30 units per product (`422` single item > 30, `400` merged > 30) in `backend/tests/unit/test_order_service.py` and `backend/tests/integration/test_orders_api.py`
+- [x] T044 Update backend per-item max quantity to `30` in `backend/app/schemas/order.py`, `backend/app/services/order_service.py`, and `backend/app/repositories/sqlite_db.py`
+- [x] T045 [P] Add frontend TDD tests for inline card stepper (1–30 + direct input + `"En carrito: X"` badge + max-30 WhatsApp notice), desktop auto-open Cart Drawer vs. mobile Toast with `"Ver carrito"`, backdrop click + `Esc` close + `"Seguir comprando"` + body scroll lock across overlays in `frontend/tests/catalog.test.tsx`, `frontend/tests/cart.test.tsx`, and `frontend/tests/checkout.test.tsx`
+- [x] T046 Implement reusable overlay accessibility hook (`Esc` + scroll lock) in `frontend/src/hooks/useOverlayControls.ts`, non-blocking `Toast.tsx` in `frontend/src/components/ui/Toast.tsx`, updated Spanish copy in `frontend/src/i18n/es.ts`, inline stepper & in-cart badge in `frontend/src/features/catalog/ProductCard.tsx`, responsive hybrid Drawer/Toast + backdrop/Esc/scroll-lock across `ProductDetailModal.tsx`, `CartDrawer.tsx`, `CheckoutModal.tsx`, `OrderConfirmationModal.tsx`, `CartContext.tsx`, and `App.tsx`
+- [x] T047 Run full backend and frontend verification suites and update `PROGRESS.md`
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 (Setup)**: Complete (`T001`–`T002`).

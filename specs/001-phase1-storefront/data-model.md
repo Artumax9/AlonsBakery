@@ -54,7 +54,7 @@
 | `product_id` | `TEXT` | `NOT NULL` | Snapshot reference to product ID |
 | `product_name` | `TEXT` | `NOT NULL` | Snapshot name at time of purchase |
 | `unit_price_cents` | `INTEGER` | `NOT NULL CHECK (unit_price_cents > 0)` | Authoritative unit price at time of purchase |
-| `quantity` | `INTEGER` | `NOT NULL CHECK (quantity BETWEEN 1 AND 99)` | Ordered units |
+| `quantity` | `INTEGER` | `NOT NULL CHECK (quantity BETWEEN 1 AND 30)` | Ordered units |
 | `line_total_cents` | `INTEGER` | `NOT NULL CHECK (line_total_cents > 0)` | `unit_price_cents * quantity` |
 
 ## 3. Pydantic API Schemas & Validation Rules (`backend/app/schemas/`)
@@ -74,12 +74,12 @@
   - `is_available: bool`
 - **`CartItemCreate`**:
   - `product_id: str` (non-empty, stripped)
-  - `quantity: int` (`ge=1`, `le=99`)
+  - `quantity: int` (`ge=1`, `le=30`)
 - **`OrderCreate`**:
   - `customer_name: str` (trimmed, `min_length=2`, `max_length=100`)
   - `customer_phone: str` (trimmed, must contain between 7 and 20 numeric digits, allowed characters: digits, spaces, `-`, `(`, `)`, optional leading `+`)
   - `notes: str | None = None` (trimmed; if empty string -> `None`; `max_length=300`)
-  - `items: list[CartItemCreate]` (`min_length=1`; duplicate `product_id` entries are merged by summing quantities and validating combined quantity `<= 99`)
+  - `items: list[CartItemCreate]` (`min_length=1`; duplicate `product_id` entries are merged by summing quantities and validating combined quantity `<= 30`)
   - *Note*: Extra/unknown fields such as client-sent `price` or `total` are ignored or forbidden (`extra="forbid"` rejected cleanly) so client prices can never influence totals.
 - **`OrderItemSchema`**:
   - `product_id: str`

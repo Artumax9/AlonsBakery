@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCategories, fetchProducts } from './api/products';
+import { Toast } from './components/ui/Toast';
 import { CartProvider } from './features/cart/CartContext';
 import { CartDrawer } from './features/cart/CartDrawer';
 import { CartStickyBar } from './features/cart/CartStickyBar';
@@ -15,8 +16,10 @@ import { StoreLayout } from './layouts/StoreLayout';
 import type { Category, OrderResponse, Product, ProductCategory } from './types/storefront';
 import { normalizeText } from './utils/text';
 
+const DESKTOP_BREAKPOINT_PX = 768;
+
 function StorefrontContent() {
-  const { itemCount, addItem } = useCart();
+  const { items, itemCount, addItem } = useCart();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | null>(null);
@@ -27,6 +30,8 @@ function StorefrontContent() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderResponse | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -49,6 +54,22 @@ function StorefrontContent() {
     void loadCatalog();
   }, [loadCatalog]);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const cartQuantities = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const entry of items) {
+      map[entry.product.id] = entry.quantity;
+    }
+    return map;
+  }, [items]);
+
   const filteredProducts = useMemo(() => {
     const query = normalizeText(searchQuery);
     return products.filter((product) => {
@@ -63,13 +84,45 @@ function StorefrontContent() {
     });
   }, [products, selectedCategory, searchQuery]);
 
+  const handleAddToCart = useCallback(
+    (product: Product, quantity: number) => {
+      addItem(product, quantity);
+
+      if (window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
+        setToastMessage(null);
+        setIsCartOpen(true);
+        return;
+      }
+
+      setToastMessage(es.toast.addedItem(quantity, product.name));
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMessage(null);
+      }, 4000);
+    },
+    [addItem],
+  );
+
+  const handleOpenProductDetail = useCallback((product: Product) => {
+    setIsCartOpen(false);
+    setSelectedProduct(product);
+  }, []);
+
+  const handleOpenCart = useCallback(() => {
+    setSelectedProduct(null);
+    setToastMessage(null);
+    setIsCartOpen(true);
+  }, []);
+
   const handleResetFilters = () => {
     setSelectedCategory(null);
     setSearchQuery('');
   };
 
   return (
-    <StoreLayout cartItemCount={itemCount} onOpenCart={() => setIsCartOpen(true)}>
+    <StoreLayout cartItemCount={itemCount} onOpenCart={handleOpenCart}>
       <section className="mb-6 rounded-2xl bg-gradient-to-br from-amber-800 via-amber-700 to-orange-700 p-5 text-white shadow-sm sm:p-7">
         <p className="text-xs font-bold tracking-wider text-amber-200 uppercase">
           {es.brand.tagline}
@@ -102,8 +155,9 @@ function StorefrontContent() {
       ) : (
         <ProductGrid
           products={filteredProducts}
-          onViewDetail={setSelectedProduct}
-          onQuickAdd={(product) => addItem(product, 1)}
+          cartQuantities={cartQuantities}
+          onViewDetail={handleOpenProductDetail}
+          onAddToCart={handleAddToCart}
           onResetFilters={handleResetFilters}
         />
       )}
@@ -112,11 +166,19 @@ function StorefrontContent() {
         <ProductDetailModal
           product={selectedProduct}
           onClose={() => setSelectedProduct(null)}
-          onAddToCart={(product, quantity) => addItem(product, quantity)}
+          onAddToCart={handleAddToCart}
         />
       )}
 
-      <CartStickyBar onOpenCart={() => setIsCartOpen(true)} />
+      {toastMessage && !isCartOpen && (
+        <Toast
+          message={toastMessage}
+          onViewCart={handleOpenCart}
+          onDismiss={() => setToastMessage(null)}
+        />
+      )}
+
+      <CartStickyBar onOpenCart={handleOpenCart} />
 
       <CartDrawer
         isOpen={isCartOpen}

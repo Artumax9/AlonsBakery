@@ -1,5 +1,6 @@
 import { Check, CheckCircle2, Copy, MessageCircle, X } from 'lucide-react';
 import { useState } from 'react';
+import { useOverlayControls } from '../../hooks/useOverlayControls';
 import { es } from '../../i18n/es';
 import type { OrderResponse } from '../../types/storefront';
 import { formatCurrency } from '../../utils/currency';
@@ -11,6 +12,8 @@ interface OrderConfirmationModalProps {
 
 export function OrderConfirmationModal({ order, onClose }: OrderConfirmationModalProps) {
   const [copied, setCopied] = useState(false);
+
+  useOverlayControls(true, onClose);
 
   const handleCopy = async () => {
     try {
@@ -27,6 +30,11 @@ export function OrderConfirmationModal({ order, onClose }: OrderConfirmationModa
       role="dialog"
       aria-modal="true"
       aria-label={es.confirmation.title}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/60 p-0 sm:items-center sm:p-4"
     >
       <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl">

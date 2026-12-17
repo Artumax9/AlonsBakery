@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     product_id TEXT NOT NULL,
     product_name TEXT NOT NULL,
     unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents > 0),
-    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 30),
     line_total_cents INTEGER NOT NULL CHECK (line_total_cents > 0)
 );
 """

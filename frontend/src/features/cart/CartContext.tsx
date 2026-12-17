@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { MAX_ITEM_QUANTITY } from '../../i18n/es';
 import type { CartItem, Product } from '../../types/storefront';
 import { CartContext } from './useCart';
 
 const STORAGE_KEY = 'alons_bakery_cart_v1';
-const MAX_ITEM_QTY = 99;
+const MAX_ITEM_QTY = MAX_ITEM_QUANTITY;
 
 function loadStoredCart(): CartItem[] {
   try {

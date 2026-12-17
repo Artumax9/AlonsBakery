@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2, X } from 'lucide-react';
-import { es } from '../../i18n/es';
+import { useOverlayControls } from '../../hooks/useOverlayControls';
+import { es, MAX_ITEM_QUANTITY } from '../../i18n/es';
 import { formatCurrency } from '../../utils/currency';
 import { useCart } from './useCart';
 
@@ -12,16 +13,25 @@ interface CartDrawerProps {
 export function CartDrawer({ isOpen, onClose, onProceedToCheckout }: CartDrawerProps) {
   const { items, total, updateQuantity, removeItem } = useCart();
 
+  useOverlayControls(isOpen, onClose);
+
   if (!isOpen) return null;
+
+  const hasMaxedItem = items.some((entry) => entry.quantity >= MAX_ITEM_QUANTITY);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={es.cart.title}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-50 flex justify-end bg-stone-950/60"
     >
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+      <div className="animate-slide-in-right flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <h2 className="text-lg font-extrabold text-stone-900">{es.cart.title}</h2>
           <button
@@ -79,9 +89,10 @@ export function CartDrawer({ isOpen, onClose, onProceedToCheckout }: CartDrawerP
                         </span>
                         <button
                           type="button"
+                          disabled={quantity >= MAX_ITEM_QUANTITY}
                           onClick={() => updateQuantity(product.id, quantity + 1)}
                           aria-label={`Aumentar cantidad de ${product.name}`}
-                          className="flex h-9 w-9 items-center justify-center text-stone-700 hover:bg-white"
+                          className="flex h-9 w-9 items-center justify-center text-stone-700 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -95,10 +106,16 @@ export function CartDrawer({ isOpen, onClose, onProceedToCheckout }: CartDrawerP
               ))}
             </ul>
           )}
+
+          {hasMaxedItem && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+              {es.catalog.maxQuantityNotice}
+            </p>
+          )}
         </div>
 
-        <div className="border-t border-stone-200 bg-stone-50 px-5 py-4">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="space-y-2.5 border-t border-stone-200 bg-stone-50 px-5 py-4">
+          <div className="mb-1 flex items-center justify-between">
             <span className="text-sm font-semibold text-stone-600">{es.cart.total}</span>
             <span data-testid="cart-total" className="text-lg font-extrabold text-amber-950">
               {formatCurrency(total, 'ARS')}
@@ -115,6 +132,13 @@ export function CartDrawer({ isOpen, onClose, onProceedToCheckout }: CartDrawerP
             }`}
           >
             {es.cart.checkoutButton}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
+          >
+            {es.cart.continueShopping}
           </button>
         </div>
       </div>

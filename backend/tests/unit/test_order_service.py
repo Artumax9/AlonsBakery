@@ -133,8 +133,8 @@ def test_create_order_rejects_unknown_unavailable_and_excess_quantity() -> None:
                 customer_name="Ana",
                 customer_phone="1155551234",
                 items=[
-                    CartItemCreate(product_id="quesillo-tradicional", quantity=60),
-                    CartItemCreate(product_id="quesillo-tradicional", quantity=50),
+                    CartItemCreate(product_id="quesillo-tradicional", quantity=20),
+                    CartItemCreate(product_id="quesillo-tradicional", quantity=15),
                 ],
             )
         )

@@ -15,7 +15,7 @@ class CartItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=100)
-    quantity: int = Field(ge=1, le=99)
+    quantity: int = Field(ge=1, le=30)
 
     @field_validator("product_id")
     @classmethod
@@ -83,7 +83,7 @@ class OrderItemSchema(BaseModel):
     product_id: str
     product_name: str
     unit_price: Decimal = Field(gt=0)
-    quantity: int = Field(ge=1, le=99)
+    quantity: int = Field(ge=1, le=30)
     line_total: Decimal = Field(gt=0)
 
     @field_serializer("unit_price", "line_total")

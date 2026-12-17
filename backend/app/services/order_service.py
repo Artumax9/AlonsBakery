@@ -12,7 +12,7 @@ from app.schemas.order import OrderCreate, OrderItemSchema, OrderResponse
 from app.services.product_service import cents_to_decimal
 from app.services.whatsapp_service import WhatsAppService
 
-MAX_ITEM_QUANTITY = 99
+MAX_ITEM_QUANTITY = 30
 
 
 class OrderService:

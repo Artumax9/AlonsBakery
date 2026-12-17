@@ -4,15 +4,17 @@ import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
   products: Product[];
+  cartQuantities: Record<string, number>;
   onViewDetail: (product: Product) => void;
-  onQuickAdd: (product: Product) => void;
+  onAddToCart: (product: Product, quantity: number) => void;
   onResetFilters: () => void;
 }
 
 export function ProductGrid({
   products,
+  cartQuantities,
   onViewDetail,
-  onQuickAdd,
+  onAddToCart,
   onResetFilters,
 }: ProductGridProps) {
   if (products.length === 0) {
@@ -40,8 +42,9 @@ export function ProductGrid({
         <ProductCard
           key={product.id}
           product={product}
+          inCartQuantity={cartQuantities[product.id] ?? 0}
           onViewDetail={onViewDetail}
-          onQuickAdd={onQuickAdd}
+          onAddToCart={onAddToCart}
         />
       ))}
     </section>
