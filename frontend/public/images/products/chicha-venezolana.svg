@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Chicha">
+  <defs>
+    <linearGradient id="g-chicha-venezolana" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#g-chicha-venezolana)"/>
+  <circle cx="490" cy="70" r="95" fill="#D97706" fill-opacity="0.14"/>
+  <circle cx="95" cy="340" r="110" fill="#78350F" fill-opacity="0.08"/>
+  <g transform="translate(300, 170)">
+    <ellipse cx="0" cy="48" rx="110" ry="22" fill="#78350F" fill-opacity="0.14"/>
+    <path d="M-78,34 C-78,-18 -46,-54 0,-54 C46,-54 78,-18 78,34 Z" fill="#D97706" fill-opacity="0.9"/>
+    <path d="M-64,34 C-64,-6 -38,-36 0,-36 C38,-36 64,-6 64,34 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+    <circle cx="-24" cy="-8" r="7" fill="#FFFFFF" fill-opacity="0.65"/>
+    <circle cx="16" cy="-16" r="5" fill="#FFFFFF" fill-opacity="0.55"/>
+    <rect x="-92" y="32" width="184" height="16" rx="8" fill="#78350F" fill-opacity="0.85"/>
+  </g>
+  <rect x="28" y="24" width="110" height="32" rx="16" fill="#78350F"/>
+  <text x="83" y="45" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Bebida</text>
+  <text x="300" y="305" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800" fill="#78350F">Chicha</text>
+  <text x="300" y="338" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#78350F" fill-opacity="0.7">Alon&#39;s Bakery · Artesanal</text>
+</svg>
