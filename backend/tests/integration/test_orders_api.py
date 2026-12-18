@@ -154,3 +154,88 @@ def test_authenticated_customer_order_history_and_isolation(
     assert my_completed.status_code == 200
     assert my_completed.json()["total"] == 1
     assert my_completed.json()["items"][0]["order_id"] == order_id
+
+
+def test_customer_can_cancel_own_pending_whatsapp_order_only(
+    client: TestClient,
+    customer_headers: dict[str, str],
+    admin_headers: dict[str, str],
+) -> None:
+    created = client.post(
+        "/api/v1/orders",
+        headers=customer_headers,
+        json={
+            "customer_name": "Lucía Méndez",
+            "customer_phone": "+54 9 11 4444-5555",
+            "items": [{"product_id": "quesillo-tradicional", "quantity": 1}],
+        },
+    )
+    assert created.status_code == 201
+    order_id = created.json()["order_id"]
+
+    # Unauthenticated cannot cancel -> 401
+    assert client.post(f"/api/v1/orders/{order_id}/cancel").status_code == 401
+
+    # Different customer cannot cancel someone else's order -> 403
+    other_reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "name": "Otro Cliente",
+            "email": "otro-cancel@example.com",
+            "password": "password123",
+        },
+    )
+    other_headers = {"Authorization": f"Bearer {other_reg.json()['access_token']}"}
+    forbidden = client.post(f"/api/v1/orders/{order_id}/cancel", headers=other_headers)
+    assert forbidden.status_code == 403
+
+    # Owner cancels while pending_whatsapp -> 200 cancelled
+    cancelled = client.post(f"/api/v1/orders/{order_id}/cancel", headers=customer_headers)
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+
+    # Second cancel fails -> 400
+    repeat = client.post(f"/api/v1/orders/{order_id}/cancel", headers=customer_headers)
+    assert repeat.status_code == 400
+
+    # Once confirmed by admin, customer cannot self-cancel -> 400
+    second = client.post(
+        "/api/v1/orders",
+        headers=customer_headers,
+        json={
+            "customer_name": "Lucía Méndez",
+            "customer_phone": "+54 9 11 4444-5555",
+            "items": [{"product_id": "quesillo-tradicional", "quantity": 1}],
+        },
+    ).json()["order_id"]
+    client.patch(
+        f"/api/v1/admin/orders/{second}/status",
+        headers=admin_headers,
+        json={"status": "confirmed"},
+    )
+    blocked = client.post(f"/api/v1/orders/{second}/cancel", headers=customer_headers)
+    assert blocked.status_code == 400
+
+
+def test_pending_order_whatsapp_url_reflects_current_store_phone(
+    client: TestClient,
+    customer_headers: dict[str, str],
+) -> None:
+    created = client.post(
+        "/api/v1/orders",
+        headers=customer_headers,
+        json={
+            "customer_name": "Lucía Méndez",
+            "customer_phone": "+54 9 11 4444-5555",
+            "items": [{"product_id": "quesillo-tradicional", "quantity": 1}],
+        },
+    )
+    assert created.status_code == 201
+    order_id = created.json()["order_id"]
+
+    # Simulate store updating WHATSAPP_PHONE in runtime settings
+    client.app.state.settings.whatsapp_phone = "5493516691793"  # type: ignore[attr-defined]
+    my_orders = client.get("/api/v1/orders/me", headers=customer_headers)
+    assert my_orders.status_code == 200
+    refreshed = next(o for o in my_orders.json()["items"] if o["order_id"] == order_id)
+    assert refreshed["whatsapp_url"].startswith("https://wa.me/5493516691793?text=")

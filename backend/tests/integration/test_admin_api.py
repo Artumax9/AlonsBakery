@@ -172,3 +172,68 @@ def test_admin_orders_list_and_status_lifecycle(
         json={"status": "preparing"},
     )
     assert invalid_resp.status_code == 400
+
+
+def test_admin_multi_image_product_gallery_and_bounds(
+    client: TestClient,
+    admin_headers: dict[str, str],
+) -> None:
+    # Existing seeded single-image product returns single-item images list
+    seeded = client.get("/api/v1/products/quesillo-tradicional")
+    assert seeded.status_code == 200
+    assert seeded.json()["images"] == [seeded.json()["image_url"]]
+
+    # Create product with 3 ordered images
+    gallery = [
+        "/images/products/quesillo-tradicional.svg",
+        "/images/products/torta-tres-leches.svg",
+        "/images/products/golfeados-queso.svg",
+    ]
+    create_resp = client.post(
+        "/api/v1/admin/products",
+        headers=admin_headers,
+        json={
+            "name": "Box Degustación Dulce",
+            "description": "Selección artesanal con quesillo, tres leches y golfeados.",
+            "category": "combos",
+            "price": 15900.0,
+            "images": gallery,
+            "is_available": True,
+        },
+    )
+    assert create_resp.status_code == 201
+    created = create_resp.json()
+    product_id = created["id"]
+    assert created["image_url"] == gallery[0]
+    assert created["images"] == gallery
+
+    # Reorder gallery (promote image #2 to primary cover) and remove one image
+    reordered = [gallery[1], gallery[0]]
+    patch_resp = client.patch(
+        f"/api/v1/admin/products/{product_id}",
+        headers=admin_headers,
+        json={"images": reordered},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["image_url"] == reordered[0]
+    assert patch_resp.json()["images"] == reordered
+
+    public_detail = client.get(f"/api/v1/products/{product_id}")
+    assert public_detail.status_code == 200
+    assert public_detail.json()["image_url"] == reordered[0]
+    assert public_detail.json()["images"] == reordered
+
+    # Reject empty images list and > 8 images
+    empty_resp = client.patch(
+        f"/api/v1/admin/products/{product_id}",
+        headers=admin_headers,
+        json={"images": []},
+    )
+    assert empty_resp.status_code == 422
+
+    too_many_resp = client.patch(
+        f"/api/v1/admin/products/{product_id}",
+        headers=admin_headers,
+        json={"images": [f"/images/products/img-{idx}.svg" for idx in range(9)]},
+    )
+    assert too_many_resp.status_code == 422

@@ -1,9 +1,34 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.common import CurrencyCode, ProductCategory
+
+MAX_PRODUCT_IMAGES = 8
+
+
+def _clean_image_list(values: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    for raw in values:
+        url = raw.strip()
+        if not url:
+            raise ValueError("Cada imagen debe tener una URL válida")
+        if len(url) > 500:
+            raise ValueError("La URL de la imagen es demasiado larga")
+        cleaned.append(url)
+    if not cleaned:
+        raise ValueError("El producto debe tener al menos una imagen")
+    if len(cleaned) > MAX_PRODUCT_IMAGES:
+        raise ValueError(f"Podés cargar como máximo {MAX_PRODUCT_IMAGES} imágenes por producto")
+    return cleaned
 
 
 class CategorySchema(BaseModel):
@@ -37,6 +62,7 @@ class ProductSchema(BaseModel):
                 "price": 6500.0,
                 "currency": "ARS",
                 "image_url": "/images/products/quesillo-tradicional.svg",
+                "images": ["/images/products/quesillo-tradicional.svg"],
                 "is_available": True,
             }
         }
@@ -49,6 +75,7 @@ class ProductSchema(BaseModel):
     price: Decimal = Field(gt=0)
     currency: CurrencyCode = CurrencyCode.ARS
     image_url: str
+    images: list[str] = Field(default_factory=list)
     is_available: bool
 
     @field_serializer("price")
@@ -72,16 +99,44 @@ class ProductCreate(BaseModel):
     description: str = Field(min_length=5, max_length=1000)
     category: ProductCategory
     price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
-    image_url: str = Field(min_length=1, max_length=500)
+    image_url: str | None = Field(default=None, min_length=1, max_length=500)
+    images: list[str] | None = Field(default=None, min_length=1, max_length=MAX_PRODUCT_IMAGES)
     is_available: bool = True
 
-    @field_validator("name", "description", "image_url")
+    @field_validator("name", "description")
     @classmethod
     def strip_required(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Este campo no puede estar vacío")
         return cleaned
+
+    @field_validator("image_url")
+    @classmethod
+    def strip_image_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("La imagen del producto no puede estar vacía")
+        return cleaned
+
+    @field_validator("images")
+    @classmethod
+    def validate_images(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return _clean_image_list(value)
+
+    @model_validator(mode="after")
+    def ensure_gallery(self) -> "ProductCreate":
+        if self.images:
+            self.image_url = self.images[0]
+        elif self.image_url:
+            self.images = [self.image_url]
+        else:
+            raise ValueError("Debés incluir al menos una imagen para el producto")
+        return self
 
 
 class ProductUpdate(BaseModel):
@@ -94,6 +149,7 @@ class ProductUpdate(BaseModel):
     category: ProductCategory | None = None
     price: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     image_url: str | None = Field(default=None, min_length=1, max_length=500)
+    images: list[str] | None = Field(default=None, min_length=1, max_length=MAX_PRODUCT_IMAGES)
     is_available: bool | None = None
 
     @field_validator("name", "description", "image_url")
@@ -105,6 +161,13 @@ class ProductUpdate(BaseModel):
         if not cleaned:
             raise ValueError("Este campo no puede estar vacío")
         return cleaned
+
+    @field_validator("images")
+    @classmethod
+    def validate_images(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return _clean_image_list(value)
 
 
 class ImageUploadResponse(BaseModel):

@@ -63,6 +63,34 @@ class ProductModel(Base):
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
 
+    images: Mapped[list["ProductImageModel"]] = relationship(
+        back_populates="product",
+        cascade="all, delete-orphan",
+        order_by="ProductImageModel.position",
+    )
+
+
+class ProductImageModel(Base):
+    __tablename__ = "product_images"
+    __table_args__ = (
+        CheckConstraint("position >= 0", name="ck_product_images_position_non_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    product_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    image_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+    product: Mapped[ProductModel] = relationship(back_populates="images")
+
 
 class DailyOrderSequenceModel(Base):
     __tablename__ = "daily_order_sequences"

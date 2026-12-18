@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#002752"/>
+  <circle cx="515" cy="95" r="110" fill="#F2B705" fill-opacity="0.18"/>
+  <circle cx="140" cy="295" r="120" fill="#7A162E" fill-opacity="0.32"/>
+  <rect x="44" y="44" width="552" height="272" rx="18" stroke="#F2B705" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="8 8"/>
+  <g transform="translate(245 84)">
+    <rect x="0" y="64" width="150" height="66" rx="18" fill="#F2B705"/>
+    <rect x="14" y="50" width="122" height="24" rx="12" fill="#FFF8E7"/>
+    <path d="M22 80C46 96 74 68 98 84C116 96 130 82 136 78" stroke="#7A162E" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="75" cy="36" r="14" fill="#7A162E"/>
+    <circle cx="75" cy="36" r="5" fill="#FFF8E7"/>
+  </g>
+  <text x="320" y="252" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="22" font-weight="700">Sabores de Venezuela y Argentina</text>
+  <text x="320" y="282" text-anchor="middle" fill="#F2B705" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Imagen ilustrativa · Reemplazable por foto real</text>
+</svg>

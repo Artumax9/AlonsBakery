@@ -41,6 +41,9 @@ describe('Shopping cart management and persistence (US3)', () => {
         if (url.includes('/categories')) {
           return { ok: true, status: 200, json: async () => mockCategories };
         }
+        if (url.endsWith('/products/combo-desayuno-cachitos')) {
+          return { ok: true, status: 200, json: async () => mockProducts[1] };
+        }
         return {
           ok: true,
           status: 200,
@@ -68,11 +71,11 @@ describe('Shopping cart management and persistence (US3)', () => {
     fireEvent.click(screen.getByRole('button', { name: /agregar quesillo tradicional/i }));
     expect(screen.getByTestId('header-cart-count')).toHaveTextContent('1');
 
-    // Open combo detail, set qty to 2, add
-    fireEvent.click(screen.getByRole('button', { name: /ver detalle.*combo 2 cachitos/i }));
-    const detailDialog = screen.getByRole('dialog');
-    fireEvent.click(within(detailDialog).getByRole('button', { name: /aumentar cantidad/i }));
-    fireEvent.click(within(detailDialog).getByRole('button', { name: /agregar al carrito/i }));
+    // Navigate to combo detail page, set qty to 2, add
+    fireEvent.click(screen.getByRole('link', { name: /ver producto.*combo 2 cachitos/i }));
+    expect(await screen.findByRole('link', { name: /volver al menú/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^aumentar cantidad$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /agregar al carrito/i }));
 
     expect(screen.getByTestId('header-cart-count')).toHaveTextContent('3');
 

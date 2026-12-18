@@ -5,7 +5,7 @@ import { ProductCard } from './ProductCard';
 interface ProductGridProps {
   products: Product[];
   cartQuantities: Record<string, number>;
-  onViewDetail: (product: Product) => void;
+  onQuickPreview: (product: Product) => void;
   onAddToCart: (product: Product, quantity: number) => void;
   onResetFilters: () => void;
 }
@@ -13,19 +13,19 @@ interface ProductGridProps {
 export function ProductGrid({
   products,
   cartQuantities,
-  onViewDetail,
+  onQuickPreview,
   onAddToCart,
   onResetFilters,
 }: ProductGridProps) {
   if (products.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
-        <p className="text-lg font-bold text-stone-800">{es.catalog.emptyTitle}</p>
-        <p className="mt-1 text-sm text-stone-500">{es.catalog.emptySubtitle}</p>
+      <div className="rounded-2xl border-2 border-dashed border-[#8E887F] bg-white px-6 py-12 text-center">
+        <p className="text-xl font-extrabold text-[#141413]">{es.catalog.emptyTitle}</p>
+        <p className="mt-2 text-base text-[#3F3F46]">{es.catalog.emptySubtitle}</p>
         <button
           type="button"
           onClick={onResetFilters}
-          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-800"
+          className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-[#003876] px-6 py-3 text-base font-bold text-white transition-colors hover:bg-[#002752]"
         >
           {es.catalog.resetFilters}
         </button>
@@ -36,14 +36,14 @@ export function ProductGrid({
   return (
     <section
       aria-label="Menú de productos"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
     >
       {products.map((product) => (
         <ProductCard
           key={product.id}
           product={product}
           inCartQuantity={cartQuantities[product.id] ?? 0}
-          onViewDetail={onViewDetail}
+          onQuickPreview={onQuickPreview}
           onAddToCart={onAddToCart}
         />
       ))}

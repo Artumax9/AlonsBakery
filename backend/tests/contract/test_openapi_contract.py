@@ -19,6 +19,7 @@ def test_openapi_documents_all_phase1_and_phase2_endpoints(client: TestClient) -
         "/api/v1/orders": {"post"},
         "/api/v1/orders/me": {"get"},
         "/api/v1/orders/{order_id}": {"get"},
+        "/api/v1/orders/{order_id}/cancel": {"post"},
         "/api/v1/admin/products": {"get", "post"},
         "/api/v1/admin/products/{product_id}": {"patch", "delete"},
         "/api/v1/admin/products/{product_id}/restore": {"post"},

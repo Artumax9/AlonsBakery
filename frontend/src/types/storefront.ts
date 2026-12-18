@@ -48,6 +48,7 @@ export interface Product {
   price: number;
   currency: ActiveCurrency;
   image_url: string;
+  images?: string[];
   is_available: boolean;
 }
 
@@ -61,6 +62,7 @@ export interface ProductFormPayload {
   category: ProductCategory;
   price: number;
   image_url: string;
+  images?: string[];
   is_available: boolean;
 }
 

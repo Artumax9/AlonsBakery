@@ -51,6 +51,20 @@ def list_my_orders(
     )
 
 
+@router.post(
+    "/orders/{order_id}/cancel",
+    response_model=OrderResponse,
+    summary="Cancel own pending WhatsApp order",
+)
+def cancel_my_order(
+    order_id: str,
+    current_user: Annotated[UserOut, Depends(require_current_user)],
+    service: Annotated[OrderService, Depends(get_order_service)],
+) -> OrderResponse:
+    """Allow an authenticated customer to cancel their own pending WhatsApp order."""
+    return service.cancel_own_order(order_id, user_id=current_user.id)
+
+
 @router.get(
     "/orders/{order_id}",
     response_model=OrderResponse,

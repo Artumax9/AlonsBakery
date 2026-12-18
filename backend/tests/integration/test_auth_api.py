@@ -65,3 +65,34 @@ def test_login_invalid_credentials_and_role_guards(
     # Authenticated customer -> 403 on admin endpoints
     assert client.get("/api/v1/admin/products", headers=customer_headers).status_code == 403
     assert client.get("/api/v1/admin/orders", headers=customer_headers).status_code == 403
+
+
+def test_auth_validation_errors_are_returned_in_spanish(client: TestClient) -> None:
+    # Invalid email on login
+    bad_email = client.post(
+        "/api/v1/auth/login",
+        json={"email": "no-es-un-correo", "password": "secret"},
+    )
+    assert bad_email.status_code == 422
+    detail = bad_email.json()["detail"]
+    assert isinstance(detail, str)
+    assert "correo" in detail.lower()
+    assert "valid email" not in detail.lower()
+
+    # Password shorter than 8 characters on register
+    short_pw = client.post(
+        "/api/v1/auth/register",
+        json={"name": "Ana", "email": "ana@example.com", "password": "123"},
+    )
+    assert short_pw.status_code == 422
+    pw_detail = short_pw.json()["detail"]
+    assert isinstance(pw_detail, str)
+    assert "8" in pw_detail
+    assert "at least" not in pw_detail.lower()
+
+    # Missing required field
+    missing = client.post("/api/v1/auth/login", json={"email": "ana@example.com"})
+    assert missing.status_code == 422
+    missing_detail = missing.json()["detail"]
+    assert isinstance(missing_detail, str)
+    assert "field required" not in missing_detail.lower()

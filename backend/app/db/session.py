@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings
 from app.core.security import hash_password
 from app.db.base import Base
-from app.db.models import ProductModel, UserModel
+from app.db.models import ProductImageModel, ProductModel, UserModel
 from app.repositories.seed_data import SEED_PRODUCTS
 
 
@@ -82,6 +82,13 @@ class DatabaseManager:
                         deleted_at=None,
                         created_at=now,
                         updated_at=now,
+                        images=[
+                            ProductImageModel(
+                                image_url=item.image_url,
+                                position=0,
+                                created_at=now,
+                            )
+                        ],
                     )
                 )
             session.commit()

@@ -55,7 +55,31 @@ const mockOrder: OrderResponse = {
   whatsapp_url: 'https://wa.me/5491155550000?text=Hola',
 };
 
-describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (Phase 2)', () => {
+const pendingOrder: OrderResponse = {
+  order_id: 'AB-20261218-0001',
+  user_id: 'user-1',
+  status: 'pending_whatsapp',
+  customer_name: 'Lucía Méndez',
+  customer_phone: '+54 9 11 4444-5555',
+  notes: null,
+  currency: 'ARS',
+  items: [
+    {
+      product_id: 'quesillo-tradicional',
+      product_name: 'Quesillo Tradicional',
+      unit_price: 6500,
+      quantity: 1,
+      line_total: 6500,
+    },
+  ],
+  subtotal: 6500,
+  total: 6500,
+  created_at: '2026-12-18T18:00:00Z',
+  whatsapp_message: 'Hola quiero confirmar #AB-20261218-0001',
+  whatsapp_url: 'https://wa.me/5493516691793?text=Hola',
+};
+
+describe('Customer Auth, Account Submenu, My Orders WhatsApp Resume & Pagination', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -64,11 +88,14 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
     vi.unstubAllGlobals();
   });
 
-  it('registers customer, pre-fills checkout, shows Mis pedidos, and paginates storefront', async () => {
+  it('registers customer, shows user name submenu, pre-fills checkout, resumes/cancels pending WhatsApp order, and paginates storefront', async () => {
+    let myOrdersList: OrderResponse[] = [{ ...pendingOrder }, { ...mockOrder }];
+
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: string | URL, init?: RequestInit) => {
         const url = String(input);
+        const method = init?.method ?? 'GET';
         if (url.includes('/categories')) {
           return { ok: true, status: 200, json: async () => mockCategories };
         }
@@ -98,7 +125,7 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
             }),
           };
         }
-        if (url.includes('/auth/register') && init?.method === 'POST') {
+        if (url.includes('/auth/register') && method === 'POST') {
           return {
             ok: true,
             status: 201,
@@ -116,13 +143,19 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
             }),
           };
         }
+        if (url.includes('/orders/AB-20261218-0001/cancel') && method === 'POST') {
+          myOrdersList = myOrdersList.map((order) =>
+            order.order_id === 'AB-20261218-0001' ? { ...order, status: 'cancelled' } : order,
+          );
+          return { ok: true, status: 200, json: async () => myOrdersList[0] };
+        }
         if (url.includes('/orders/me')) {
           return {
             ok: true,
             status: 200,
             json: async () => ({
-              items: [mockOrder],
-              total: 1,
+              items: myOrdersList,
+              total: myOrdersList.length,
               page: 1,
               page_size: 20,
               total_pages: 1,
@@ -138,10 +171,10 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
 
     // Storefront pagination works when total_pages > 1
     expect(screen.getByText(/página 1 de 2/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /siguiente/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^siguiente$/i }));
     expect(await screen.findByText('Torta Tres Leches')).toBeInTheDocument();
 
-    // Register customer via header auth modal
+    // Auth modal validates invalid email/short password in Spanish
     fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }));
     const authDialog = screen.getByRole('dialog', { name: /iniciar sesión/i });
     fireEvent.click(within(authDialog).getByRole('button', { name: /crear cuenta/i }));
@@ -149,6 +182,16 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
     fireEvent.change(within(authDialog).getByLabelText(/nombre y apellido/i), {
       target: { value: 'Lucía Méndez' },
     });
+    fireEvent.change(within(authDialog).getByLabelText(/correo electrónico/i), {
+      target: { value: 'correo-invalido' },
+    });
+    fireEvent.change(within(authDialog).getByLabelText(/contraseña/i), {
+      target: { value: '123' },
+    });
+    fireEvent.click(within(authDialog).getByRole('button', { name: /registrarme/i }));
+    expect(within(authDialog).getByRole('alert')).toHaveTextContent(/correo electrónico válido/i);
+
+    // Fix inputs and register
     fireEvent.change(within(authDialog).getByLabelText(/correo electrónico/i), {
       target: { value: 'lucia@example.com' },
     });
@@ -160,9 +203,18 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
     });
     fireEvent.click(within(authDialog).getByRole('button', { name: /registrarme/i }));
 
-    // Customer sees Mis pedidos button, NOT Panel Admin
-    const myOrdersBtn = await screen.findByRole('button', { name: /mis pedidos/i });
-    expect(screen.queryByRole('button', { name: /panel admin/i })).not.toBeInTheDocument();
+    // Logged-in header displays customer's name as account submenu trigger
+    const accountTrigger = await screen.findByRole('button', {
+      name: /menú de cuenta de lucía méndez/i,
+    });
+    expect(accountTrigger).toHaveTextContent('Lucía Méndez');
+    fireEvent.click(accountTrigger);
+
+    const accountMenu = screen.getByRole('menu');
+    expect(within(accountMenu).getByRole('menuitem', { name: /mis pedidos/i })).toBeInTheDocument();
+    expect(within(accountMenu).queryByRole('menuitem', { name: /panel admin/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
     // Checkout pre-fills logged-in customer's name and phone
     fireEvent.click(screen.getByRole('button', { name: /agregar torta tres leches/i }));
@@ -172,10 +224,22 @@ describe('Customer Auth, Checkout Pre-fill, My Orders & Storefront Pagination (P
     expect(within(checkoutDialog).getByLabelText(/teléfono/i)).toHaveValue('+54 9 11 4444-5555');
     fireEvent.keyDown(document, { key: 'Escape' });
 
-    // Open Mis pedidos drawer and see completed purchase
-    fireEvent.click(myOrdersBtn);
+    // Open Mis pedidos from the account submenu
+    fireEvent.click(accountTrigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: /mis pedidos/i }));
     const ordersDrawer = await screen.findByRole('dialog', { name: /mis pedidos/i });
-    expect(await within(ordersDrawer).findByText('AB-20261217-0005')).toBeInTheDocument();
-    expect(within(ordersDrawer).getByText(/^completado$/i)).toBeInTheDocument();
+    expect(await within(ordersDrawer).findByText('AB-20261218-0001')).toBeInTheDocument();
+
+    // Pending WhatsApp order shows resume WhatsApp link, copy message, and cancel with confirmation
+    const whatsappLink = within(ordersDrawer).getByRole('link', { name: /enviar por whatsapp/i });
+    expect(whatsappLink).toHaveAttribute('href', 'https://wa.me/5493516691793?text=Hola');
+    expect(within(ordersDrawer).getByRole('button', { name: /copiar mensaje/i })).toBeInTheDocument();
+
+    fireEvent.click(within(ordersDrawer).getByRole('button', { name: /cancelar pedido/i }));
+    expect(within(ordersDrawer).getByText(/¿seguro que querés cancelar/i)).toBeInTheDocument();
+    fireEvent.click(within(ordersDrawer).getByRole('button', { name: /sí, cancelar pedido/i }));
+
+    expect(await within(ordersDrawer).findByText(/^cancelado$/i)).toBeInTheDocument();
+    expect(within(ordersDrawer).queryByRole('link', { name: /enviar por whatsapp/i })).not.toBeInTheDocument();
   });
 });

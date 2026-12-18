@@ -33,3 +33,9 @@ export async function fetchMyOrders(
   const suffix = query.toString() ? `?${query.toString()}` : '';
   return apiRequest<PaginatedResponse<OrderResponse>>(`/orders/me${suffix}`);
 }
+
+export async function cancelMyOrder(orderId: string): Promise<OrderResponse> {
+  return apiRequest<OrderResponse>(`/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+  });
+}

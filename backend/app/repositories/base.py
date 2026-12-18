@@ -31,6 +31,7 @@ class ProductRecord:
     is_available: bool
     sort_order: int = 0
     deleted_at: datetime | None = None
+    images: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -71,6 +71,12 @@ function mockCatalogFetch() {
       if (url.includes('/categories')) {
         return { ok: true, status: 200, json: async () => mockCategories };
       }
+      if (url.endsWith('/products/combo-desayuno-cachitos')) {
+        return { ok: true, status: 200, json: async () => mockProducts[4] };
+      }
+      if (url.endsWith('/products/torta-marquesa-chocolate')) {
+        return { ok: true, status: 200, json: async () => mockProducts[1] };
+      }
       if (url.includes('/products')) {
         return {
           ok: true,
@@ -130,24 +136,67 @@ describe('Catalog browsing, search, categories, and details (US1 & US2)', () => 
     });
   });
 
-  it('opens product detail modal for a combo and disables adding unavailable items', async () => {
+  it('expands card in-place (Netflix-style) on desktop hover, opens mobile quick preview sheet, and navigates on click', async () => {
     render(<App />);
     await screen.findByText('Combo 2 Cachitos + Papelón con Limón');
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalle.*combo 2 cachitos/i }));
-    const comboDialog = screen.getByRole('dialog');
+    // Desktop hover expands the card in-place showing full detail panel (no duplicate tooltip below)
+    const imageLink = screen.getByRole('link', { name: /ver producto.*combo 2 cachitos/i });
+    const card = imageLink.closest('article')!;
+    fireEvent.mouseEnter(card);
+
     expect(
-      within(comboDialog).getByText(/incluye 2 cachitos de jamón y 1 papelón con limón/i),
+      await within(card).findByText(/hacé clic en la imagen para abrir la página completa/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    fireEvent.mouseLeave(card);
+    await waitFor(() => {
+      expect(
+        within(card).queryByText(/hacé clic en la imagen para abrir la página completa/i),
+      ).not.toBeInTheDocument();
+    });
+
+    // Mobile quick preview button opens dismissible sheet with link to full page
+    fireEvent.click(
+      screen.getByRole('button', { name: /vista rápida de combo 2 cachitos/i }),
+    );
+    const previewSheet = screen.getByRole('dialog', { name: /vista rápida/i });
+    expect(
+      within(previewSheet).getByRole('link', { name: /ver página completa/i }),
+    ).toHaveAttribute('href', '/products/combo-desayuno-cachitos');
+
+    fireEvent.click(within(previewSheet).getByRole('button', { name: /cerrar vista rápida/i }));
+    expect(screen.queryByRole('dialog', { name: /vista rápida/i })).not.toBeInTheDocument();
+
+    // Clicking the product link navigates to the dedicated product page (not a modal)
+    fireEvent.click(imageLink);
+    expect(await screen.findByRole('link', { name: /volver al menú/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Combo 2 Cachitos + Papelón con Limón' }),
+    ).toBeInTheDocument();
+  });
+
+  it('cycles storefront hero showcase carousel slides with arrows and indicators', async () => {
+    render(<App />);
+    await screen.findByText('Quesillo Tradicional');
+
+    const heroCarousel = screen.getByRole('region', { name: /destacados de alon's bakery/i });
+    expect(within(heroCarousel).getByText('1 / 3')).toBeInTheDocument();
+    expect(
+      within(heroCarousel).getByRole('heading', {
+        name: /repostería y sabores artesanales de venezuela y argentina/i,
+      }),
     ).toBeInTheDocument();
 
-    fireEvent.click(within(comboDialog).getByRole('button', { name: /cerrar detalle/i }));
+    fireEvent.click(within(heroCarousel).getByRole('button', { name: /diapositiva siguiente/i }));
+    expect(within(heroCarousel).getByText('2 / 3')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalle.*marquesa de chocolate/i }));
-    const soldOutDialog = screen.getByRole('dialog');
-    expect(
-      within(soldOutDialog).getByText(/este producto se encuentra agotado/i),
-    ).toBeInTheDocument();
-    expect(within(soldOutDialog).getByRole('button', { name: /agotado/i })).toBeDisabled();
+    fireEvent.click(within(heroCarousel).getByRole('button', { name: /ir a la diapositiva 3/i }));
+    expect(within(heroCarousel).getByText('3 / 3')).toBeInTheDocument();
+
+    fireEvent.keyDown(heroCarousel, { key: 'ArrowLeft' });
+    expect(within(heroCarousel).getByText('2 / 3')).toBeInTheDocument();
   });
 
   it('places compact search and login icon button in the main header next to cart', async () => {

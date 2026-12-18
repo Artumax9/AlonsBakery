@@ -1,4 +1,4 @@
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { es } from '../../i18n/es';
 import { formatCurrency } from '../../utils/currency';
 import { useCart } from './useCart';
@@ -13,17 +13,17 @@ export function CartStickyBar({ onOpenCart }: CartStickyBarProps) {
   if (itemCount === 0) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D6D1C9] bg-white/95 p-3 shadow-lg backdrop-blur sm:hidden">
       <button
         type="button"
         onClick={onOpenCart}
-        className="flex min-h-12 w-full items-center justify-between rounded-xl bg-amber-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-amber-800"
+        className="flex min-h-12 w-full items-center justify-between rounded-xl bg-[#003876] px-4 py-3 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#002752]"
       >
         <span className="flex items-center gap-2">
-          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+          <ShoppingCart className="h-5 w-5" aria-hidden="true" />
           <span>{es.nav.itemsCount(itemCount)}</span>
         </span>
-        <span>
+        <span className="tabular-nums">
           {es.cart.stickyBarAction} · {formatCurrency(total, 'ARS')}
         </span>
       </button>

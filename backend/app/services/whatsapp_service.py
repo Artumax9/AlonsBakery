@@ -22,6 +22,14 @@ class WhatsAppService:
         self._store_name = store_name
         self._store_phone = store_phone
 
+    def build_whatsapp_url(self, message: str) -> str:
+        """Build an encoded wa.me URL targeting the store's currently configured phone."""
+        phone_digits = re.sub(r"\D", "", self._store_phone)
+        if not phone_digits:
+            raise ConfigurationError("El número de WhatsApp de la tienda no está configurado.")
+        encoded = quote(message, safe="")
+        return f"https://wa.me/{phone_digits}?text={encoded}"
+
     def build_order_handoff(
         self,
         *,
@@ -33,10 +41,6 @@ class WhatsAppService:
         total: Decimal,
         currency: CurrencyCode,
     ) -> tuple[str, str]:
-        phone_digits = re.sub(r"\D", "", self._store_phone)
-        if not phone_digits:
-            raise ConfigurationError("El número de WhatsApp de la tienda no está configurado.")
-
         lines = [
             f"¡Hola! Quiero confirmar mi pedido en {self._store_name}:",
             "",
@@ -56,6 +60,5 @@ class WhatsAppService:
             lines.append(f"Notas: {notes}")
 
         message = "\n".join(lines)
-        encoded = quote(message, safe="")
-        url = f"https://wa.me/{phone_digits}?text={encoded}"
+        url = self.build_whatsapp_url(message)
         return message, url

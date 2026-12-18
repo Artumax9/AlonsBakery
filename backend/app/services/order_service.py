@@ -2,6 +2,8 @@ import math
 from datetime import datetime, timezone
 
 from app.core.exceptions import (
+    ConfigurationError,
+    ForbiddenError,
     InvalidOrderError,
     OrderNotFoundError,
     ProductNotFoundError,
@@ -166,8 +168,28 @@ class OrderService:
             raise OrderNotFoundError(f"Pedido no encontrado: {order_id}")
         return self._record_to_schema(updated)
 
-    @staticmethod
-    def _record_to_schema(record: OrderRecord) -> OrderResponse:
+    def cancel_own_order(self, order_id: str, *, user_id: str) -> OrderResponse:
+        existing = self._order_repo.get_by_order_id(order_id)
+        if existing is None:
+            raise OrderNotFoundError(f"Pedido no encontrado: {order_id}")
+        if existing.user_id != user_id:
+            raise ForbiddenError("No tenés permisos para cancelar este pedido.")
+        if OrderStatus(existing.status) != OrderStatus.PENDING_WHATSAPP:
+            raise InvalidOrderError("Solo podés cancelar pedidos que estén pendientes de WhatsApp.")
+
+        updated = self._order_repo.update_status(order_id, OrderStatus.CANCELLED.value)
+        if updated is None:
+            raise OrderNotFoundError(f"Pedido no encontrado: {order_id}")
+        return self._record_to_schema(updated)
+
+    def _record_to_schema(self, record: OrderRecord) -> OrderResponse:
+        whatsapp_url = record.whatsapp_url
+        if OrderStatus(record.status) == OrderStatus.PENDING_WHATSAPP:
+            try:
+                whatsapp_url = self._whatsapp_service.build_whatsapp_url(record.whatsapp_message)
+            except ConfigurationError:
+                whatsapp_url = record.whatsapp_url
+
         return OrderResponse(
             order_id=record.order_id,
             user_id=record.user_id,
@@ -190,5 +212,5 @@ class OrderService:
             total=cents_to_decimal(record.total_cents),
             created_at=record.created_at,
             whatsapp_message=record.whatsapp_message,
-            whatsapp_url=record.whatsapp_url,
+            whatsapp_url=whatsapp_url,
         )

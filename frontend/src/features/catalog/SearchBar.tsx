@@ -10,25 +10,27 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     <div className="relative w-full">
       <Search
-        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400"
+        className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-[#3F3F46]"
         aria-hidden="true"
       />
       <input
         type="search"
+        name="catalog-search"
+        autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={es.catalog.searchPlaceholder}
         aria-label={es.catalog.searchAriaLabel}
-        className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50/90 pr-9 pl-9 text-sm text-stone-900 transition outline-none placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-200"
+        className="h-11 w-full rounded-xl border-2 border-[#8E887F] bg-white pr-10 pl-10 text-base text-[#141413] transition-colors placeholder:text-[#52525B]"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
           aria-label={es.catalog.clearSearch}
-          className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700"
+          className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#3F3F46] transition-colors hover:bg-[#E7E3DC] hover:text-[#141413]"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
     </div>

@@ -13,6 +13,7 @@ const initialAdminProduct: AdminProduct = {
   price: 8900,
   currency: 'ARS',
   image_url: '/images/products/combo-desayuno-cachitos.svg',
+  images: ['/images/products/combo-desayuno-cachitos.svg'],
   is_available: true,
   deleted_at: null,
 };
@@ -92,9 +93,20 @@ describe('Admin Dashboard (CRUD, soft delete/restore, order statuses)', () => {
           }));
           return { ok: true, status: 200, json: async () => adminProducts[0] };
         }
+        if (url.includes('/admin/uploads/product-image') && method === 'POST') {
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({ image_url: '/uploads/products/extra-photo.png' }),
+          };
+        }
         if (url.includes('/admin/products/') && method === 'PATCH') {
           const patch = JSON.parse(String(init?.body ?? '{}')) as Partial<AdminProduct>;
-          adminProducts = adminProducts.map((p) => ({ ...p, ...patch }));
+          adminProducts = adminProducts.map((p) => ({
+            ...p,
+            ...patch,
+            image_url: patch.images?.[0] ?? patch.image_url ?? p.image_url,
+          }));
           return { ok: true, status: 200, json: async () => adminProducts[0] };
         }
         if (url.includes('/admin/products') && method === 'GET') {
@@ -164,13 +176,37 @@ describe('Admin Dashboard (CRUD, soft delete/restore, order statuses)', () => {
     });
     fireEvent.click(within(authDialog).getByRole('button', { name: /ingresar/i }));
 
-    // Open Panel Admin
-    const adminBtn = await screen.findByRole('button', { name: /panel admin/i });
-    fireEvent.click(adminBtn);
+    // Open Panel Admin via account submenu showing Admin Alon's name
+    const accountTrigger = await screen.findByRole('button', {
+      name: /menú de cuenta de admin alon/i,
+    });
+    expect(accountTrigger).toHaveTextContent('Admin Alon');
+    fireEvent.click(accountTrigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: /panel admin/i }));
     const adminDialog = await screen.findByRole('dialog', { name: /panel de administración/i });
     expect(
       await within(adminDialog).findByText('Combo 2 Cachitos + Papelón con Limón'),
     ).toBeInTheDocument();
+
+    // Edit product to add a second gallery image and promote it to primary cover
+    fireEvent.click(within(adminDialog).getByRole('button', { name: /^editar$/i }));
+    const editDialog = screen.getByRole('dialog', { name: /editar producto/i });
+    const addUrlInput = within(editDialog).getByLabelText(/o agregar imagen por url/i);
+    fireEvent.change(addUrlInput, {
+      target: { value: '/images/products/torta-tres-leches.svg' },
+    });
+    fireEvent.click(within(editDialog).getByRole('button', { name: /agregar url/i }));
+    expect(within(editDialog).getByText(/2 de 8 imágenes/i)).toBeInTheDocument();
+
+    fireEvent.click(within(editDialog).getByRole('button', { name: /usar como portada/i }));
+    fireEvent.click(within(editDialog).getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /editar producto/i })).not.toBeInTheDocument();
+    });
+    expect(adminProducts[0].images).toEqual([
+      '/images/products/torta-tres-leches.svg',
+      '/images/products/combo-desayuno-cachitos.svg',
+    ]);
 
     // Soft-delete product
     fireEvent.click(within(adminDialog).getByRole('button', { name: /eliminar/i }));
@@ -190,9 +226,11 @@ describe('Admin Dashboard (CRUD, soft delete/restore, order statuses)', () => {
       expect(within(adminDialog).queryByText(/^eliminado$/i)).not.toBeInTheDocument();
     });
 
-    // Switch to Pedidos tab and mark order as Completado
+    // Switch to Pedidos tab, verify WhatsApp reply link, and mark order as Completado
     fireEvent.click(within(adminDialog).getByRole('button', { name: /pedidos/i }));
     expect(await within(adminDialog).findByText('AB-20261217-0001')).toBeInTheDocument();
+    const replyLink = within(adminDialog).getByRole('link', { name: /responder por whatsapp/i });
+    expect(replyLink).toHaveAttribute('href', expect.stringContaining('https://wa.me/5491155550001'));
     const statusSelect = within(adminDialog).getByLabelText(/estado del pedido ab-20261217-0001/i);
     fireEvent.change(statusSelect, { target: { value: 'completed' } });
     await waitFor(() => {

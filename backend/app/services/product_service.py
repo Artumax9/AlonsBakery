@@ -130,6 +130,7 @@ class ProductService:
                 suffix += 1
 
         existing_count = len(self._product_repo.list_all(include_deleted=True))
+        gallery = tuple(payload.images or ([payload.image_url] if payload.image_url else []))
         record = ProductRecord(
             id=product_id,
             name=payload.name,
@@ -137,10 +138,11 @@ class ProductService:
             category=payload.category.value,
             price_cents=decimal_to_cents(payload.price),
             currency=CurrencyCode.ARS.value,
-            image_url=payload.image_url,
+            image_url=gallery[0],
             is_available=payload.is_available,
             sort_order=existing_count + 1,
             deleted_at=None,
+            images=gallery,
         )
         created = self._product_repo.create(record)
         return self._record_to_admin_schema(created)
@@ -149,6 +151,14 @@ class ProductService:
         existing = self._product_repo.get_by_id(product_id, include_deleted=True)
         if existing is None:
             raise ProductNotFoundError(f"Producto no encontrado: {product_id}")
+
+        existing_gallery = existing.images or (existing.image_url,)
+        if payload.images is not None:
+            new_gallery = tuple(payload.images)
+        elif payload.image_url is not None:
+            new_gallery = (payload.image_url, *existing_gallery[1:])
+        else:
+            new_gallery = existing_gallery
 
         updated_record = ProductRecord(
             id=existing.id,
@@ -163,12 +173,13 @@ class ProductService:
                 else existing.price_cents
             ),
             currency=existing.currency,
-            image_url=payload.image_url if payload.image_url is not None else existing.image_url,
+            image_url=new_gallery[0],
             is_available=(
                 payload.is_available if payload.is_available is not None else existing.is_available
             ),
             sort_order=existing.sort_order,
             deleted_at=existing.deleted_at,
+            images=new_gallery,
         )
         stored = self._product_repo.update(updated_record)
         return self._record_to_admin_schema(stored)
@@ -189,6 +200,7 @@ class ProductService:
             is_available=existing.is_available,
             sort_order=existing.sort_order,
             deleted_at=existing.deleted_at or datetime.now(timezone.utc),
+            images=existing.images or (existing.image_url,),
         )
         stored = self._product_repo.update(deleted_record)
         return self._record_to_admin_schema(stored)
@@ -209,6 +221,7 @@ class ProductService:
             is_available=existing.is_available,
             sort_order=existing.sort_order,
             deleted_at=None,
+            images=existing.images or (existing.image_url,),
         )
         stored = self._product_repo.update(restored_record)
         return self._record_to_admin_schema(stored)
@@ -256,6 +269,7 @@ class ProductService:
 
     @staticmethod
     def _record_to_schema(record: ProductRecord) -> ProductSchema:
+        gallery = list(record.images) if record.images else [record.image_url]
         return ProductSchema(
             id=record.id,
             name=record.name,
@@ -263,12 +277,14 @@ class ProductService:
             category=ProductCategory(record.category),
             price=cents_to_decimal(record.price_cents),
             currency=CurrencyCode(record.currency),
-            image_url=record.image_url,
+            image_url=gallery[0],
+            images=gallery,
             is_available=record.is_available,
         )
 
     @staticmethod
     def _record_to_admin_schema(record: ProductRecord) -> AdminProductSchema:
+        gallery = list(record.images) if record.images else [record.image_url]
         return AdminProductSchema(
             id=record.id,
             name=record.name,
@@ -276,7 +292,8 @@ class ProductService:
             category=ProductCategory(record.category),
             price=cents_to_decimal(record.price_cents),
             currency=CurrencyCode(record.currency),
-            image_url=record.image_url,
+            image_url=gallery[0],
+            images=gallery,
             is_available=record.is_available,
             deleted_at=record.deleted_at,
         )

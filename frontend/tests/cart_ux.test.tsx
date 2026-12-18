@@ -145,21 +145,25 @@ describe('Interactive cart UX polish (inline stepper, max 30, responsive drawer/
     expect(screen.getByRole('dialog', { name: /tu carrito/i })).toBeInTheDocument();
   });
 
-  it('closes product detail modal via backdrop click and Escape key', async () => {
+  it('closes quick preview sheet via backdrop click and Escape key', async () => {
     render(<App />);
     await screen.findByText('Quesillo Tradicional');
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalle.*quesillo tradicional/i }));
-    const modal = screen.getByRole('dialog');
+    fireEvent.click(
+      screen.getByRole('button', { name: /vista rápida de quesillo tradicional/i }),
+    );
+    const modal = screen.getByRole('dialog', { name: /vista rápida/i });
     expect(document.body.style.overflow).toBe('hidden');
 
     fireEvent.click(modal);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /vista rápida/i })).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe('');
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalle.*quesillo tradicional/i }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /vista rápida de quesillo tradicional/i }),
+    );
+    expect(screen.getByRole('dialog', { name: /vista rápida/i })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /vista rápida/i })).not.toBeInTheDocument();
   });
 });

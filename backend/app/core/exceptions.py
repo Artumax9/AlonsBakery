@@ -1,4 +1,7 @@
+from typing import Any
+
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -50,8 +53,113 @@ class ConfigurationError(DomainError):
     """Raised when required server configuration is missing or invalid."""
 
 
+FIELD_LABELS_ES: dict[str, str] = {
+    "email": "El correo electrónico",
+    "password": "La contraseña",
+    "name": "El nombre",
+    "phone": "El teléfono",
+    "customer_name": "El nombre",
+    "customer_phone": "El teléfono",
+    "notes": "Las notas",
+    "items": "El carrito",
+    "quantity": "La cantidad",
+    "price": "El precio",
+    "description": "La descripción",
+    "category": "La categoría",
+    "image_url": "La imagen del producto",
+    "images": "Las imágenes del producto",
+}
+
+
+def format_validation_error_es(errors: list[dict[str, Any]]) -> str:
+    """Translate Pydantic/FastAPI validation errors into clear Spanish messages."""
+    if not errors:
+        return "Revisá los datos ingresados e intentá nuevamente."
+
+    first = errors[0]
+    err_type = str(first.get("type", ""))
+    raw_msg = str(first.get("msg", ""))
+    ctx = first.get("ctx") if isinstance(first.get("ctx"), dict) else {}
+    loc = first.get("loc", ())
+    field_key = str(loc[-1]) if loc else ""
+    field_label = FIELD_LABELS_ES.get(field_key, "Este campo")
+
+    # Preserve custom Spanish ValueError messages raised by our own validators
+    if err_type == "value_error":
+        cleaned = raw_msg.removeprefix("Value error, ").strip()
+        if "email" in cleaned.lower() or "correo" in field_label.lower():
+            if "valid email" in cleaned.lower() or "@" in cleaned:
+                return "Ingresá un correo electrónico válido (ej: tu@correo.com)."
+        if cleaned and not any(
+            eng in cleaned.lower() for eng in ("valid email", "should have", "field required")
+        ):
+            return cleaned
+
+    if "email" in err_type or field_key == "email":
+        if err_type == "missing":
+            return "Ingresá tu correo electrónico."
+        return "Ingresá un correo electrónico válido (ej: tu@correo.com)."
+
+    if err_type == "missing":
+        return f"{field_label} es obligatorio."
+
+    if err_type == "string_too_short":
+        min_len = ctx.get("min_length")
+        if field_key == "password" and min_len == 1:
+            return "Ingresá tu contraseña."
+        if min_len is not None:
+            return f"{field_label} debe tener al menos {min_len} caracteres."
+        return f"{field_label} es demasiado corto."
+
+    if err_type == "string_too_long":
+        max_len = ctx.get("max_length")
+        if max_len is not None:
+            return f"{field_label} no puede superar los {max_len} caracteres."
+        return f"{field_label} es demasiado largo."
+
+    if err_type == "too_short":
+        min_len = ctx.get("min_length")
+        if field_key == "items":
+            return "Agregá al menos un producto al pedido."
+        if field_key == "images":
+            return "El producto debe tener al menos una imagen."
+        if min_len is not None:
+            return f"{field_label} debe incluir al menos {min_len} elementos."
+
+    if err_type == "too_long":
+        max_len = ctx.get("max_length")
+        if field_key == "images" and max_len is not None:
+            return f"Podés cargar como máximo {max_len} imágenes por producto."
+        if max_len is not None:
+            return f"{field_label} supera el máximo permitido ({max_len})."
+
+    if err_type == "greater_than":
+        gt = ctx.get("gt")
+        return f"{field_label} debe ser mayor que {gt}."
+
+    if err_type == "less_than_equal":
+        le = ctx.get("le")
+        return f"{field_label} no puede superar {le}."
+
+    if err_type == "extra_forbidden":
+        return "La solicitud contiene campos no permitidos."
+
+    return "Revisá los datos ingresados e intentá nuevamente."
+
+
 def register_exception_handlers(app: FastAPI) -> None:
-    """Map domain exceptions to clean HTTP JSON responses."""
+    """Map domain and validation exceptions to clean Spanish HTTP JSON responses."""
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_request_validation(
+        _: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        message = format_validation_error_es(list(exc.errors()))
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": message},
+        )
 
     @app.exception_handler(ProductNotFoundError)
     async def handle_product_not_found(_: Request, exc: ProductNotFoundError) -> JSONResponse:

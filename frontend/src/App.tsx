@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  MemoryRouter,
+  Navigate,
+  Route,
+  Routes,
+  useInRouterContext,
+  useLocation,
+} from 'react-router-dom';
 import { fetchCategories, fetchProducts } from './api/products';
 import { Pagination } from './components/ui/Pagination';
 import { Toast } from './components/ui/Toast';
@@ -11,8 +19,10 @@ import { CartDrawer } from './features/cart/CartDrawer';
 import { CartStickyBar } from './features/cart/CartStickyBar';
 import { useCart } from './features/cart/useCart';
 import { CategoryTabs } from './features/catalog/CategoryTabs';
-import { ProductDetailModal } from './features/catalog/ProductDetailModal';
+import { HeroCarousel } from './features/catalog/HeroCarousel';
+import { ProductDetailPage } from './features/catalog/ProductDetailPage';
 import { ProductGrid } from './features/catalog/ProductGrid';
+import { ProductQuickPreviewSheet } from './features/catalog/ProductHoverPreview';
 import { SearchBar } from './features/catalog/SearchBar';
 import { CheckoutModal } from './features/checkout/CheckoutModal';
 import { OrderConfirmationModal } from './features/checkout/OrderConfirmationModal';
@@ -27,6 +37,7 @@ const DESKTOP_BREAKPOINT_PX = 768;
 function StorefrontContent() {
   const { items, itemCount, addItem } = useCart();
   const { user, logout } = useAuth();
+  const location = useLocation();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [page, setPage] = useState(1);
@@ -35,7 +46,7 @@ function StorefrontContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [quickPreviewProduct, setQuickPreviewProduct] = useState<Product | null>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -98,13 +109,17 @@ function StorefrontContent() {
   }, [products, selectedCategory, searchQuery]);
 
   const closeAllOverlays = useCallback(() => {
-    setSelectedProduct(null);
+    setQuickPreviewProduct(null);
     setIsAuthOpen(false);
     setIsMyOrdersOpen(false);
     setIsAdminOpen(false);
     setIsCartOpen(false);
     setToastMessage(null);
   }, []);
+
+  useEffect(() => {
+    closeAllOverlays();
+  }, [location.pathname, closeAllOverlays]);
 
   const handleAddToCart = useCallback(
     (product: Product, quantity: number) => {
@@ -127,10 +142,10 @@ function StorefrontContent() {
     [addItem, closeAllOverlays],
   );
 
-  const handleOpenProductDetail = useCallback(
+  const handleOpenQuickPreview = useCallback(
     (product: Product) => {
       closeAllOverlays();
-      setSelectedProduct(product);
+      setQuickPreviewProduct(product);
     },
     [closeAllOverlays],
   );
@@ -161,6 +176,56 @@ function StorefrontContent() {
     setPage(1);
   };
 
+  const catalogView = (
+    <>
+      <HeroCarousel
+        onSelectCategory={(cat) => {
+          setSelectedCategory(cat);
+          setPage(1);
+        }}
+      />
+
+      <div className="mb-6">
+        <CategoryTabs
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            setPage(1);
+          }}
+        />
+      </div>
+
+      {loading ? (
+        <p className="py-14 text-center text-base font-semibold text-[#3F3F46]">
+          {es.catalog.loading}
+        </p>
+      ) : loadError ? (
+        <div className="rounded-2xl border-2 border-[#991B1B] bg-[#FEF2F2] p-6 text-center">
+          <p className="text-base font-bold text-[#7F1D1D]">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadCatalog()}
+            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#991B1B] px-5 py-2.5 text-base font-bold text-white hover:bg-[#7F1D1D]"
+          >
+            {es.catalog.retry}
+          </button>
+        </div>
+      ) : (
+        <>
+          <ProductGrid
+            products={filteredProducts}
+            cartQuantities={cartQuantities}
+            onQuickPreview={handleOpenQuickPreview}
+            onAddToCart={handleAddToCart}
+            onResetFilters={handleResetFilters}
+          />
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
+      )}
+    </>
+  );
+
   return (
     <StoreLayout
       searchSlot={
@@ -183,57 +248,25 @@ function StorefrontContent() {
       }}
       onOpenCart={handleOpenCart}
     >
-      <section className="mb-5 rounded-2xl bg-gradient-to-br from-amber-800 via-amber-700 to-orange-700 p-5 text-white shadow-sm sm:p-7">
-        <p className="text-xs font-bold tracking-wider text-amber-200 uppercase">
-          {es.brand.tagline}
-        </p>
-        <p className="mt-2 max-w-2xl text-sm text-amber-50 sm:text-base">{es.brand.subtitle}</p>
-      </section>
-
-      <div className="mb-5">
-        <CategoryTabs
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onSelectCategory={(cat) => {
-            setSelectedCategory(cat);
-            setPage(1);
-          }}
+      <Routes>
+        <Route path="/" element={catalogView} />
+        <Route
+          path="/products/:productId"
+          element={
+            <ProductDetailPage
+              cachedProducts={products}
+              inCartQuantity={(id) => cartQuantities[id] ?? 0}
+              onAddToCart={handleAddToCart}
+            />
+          }
         />
-      </div>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
-      {loading ? (
-        <p className="py-12 text-center text-sm font-medium text-stone-500">{es.catalog.loading}</p>
-      ) : loadError ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-sm font-semibold text-red-800">{loadError}</p>
-          <button
-            type="button"
-            onClick={() => void loadCatalog()}
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
-          >
-            {es.catalog.retry}
-          </button>
-        </div>
-      ) : (
-        <>
-          <ProductGrid
-            products={filteredProducts}
-            cartQuantities={cartQuantities}
-            onViewDetail={handleOpenProductDetail}
-            onAddToCart={handleAddToCart}
-            onResetFilters={handleResetFilters}
-          />
-          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-        </>
-      )}
-
-      {selectedProduct && (
-        <ProductDetailModal
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onAddToCart={handleAddToCart}
-        />
-      )}
+      <ProductQuickPreviewSheet
+        product={quickPreviewProduct}
+        onClose={() => setQuickPreviewProduct(null)}
+      />
 
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
 
@@ -288,11 +321,14 @@ function StorefrontContent() {
 }
 
 export default function App() {
-  return (
+  const insideRouter = useInRouterContext();
+  const appTree = (
     <AuthProvider>
       <CartProvider>
         <StorefrontContent />
       </CartProvider>
     </AuthProvider>
   );
+
+  return insideRouter ? appTree : <MemoryRouter>{appTree}</MemoryRouter>;
 }
