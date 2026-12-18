@@ -65,7 +65,17 @@ describe('Manual checkout and WhatsApp confirmation (US4)', () => {
           return { ok: true, status: 200, json: async () => mockCategories };
         }
         if (url.includes('/products')) {
-          return { ok: true, status: 200, json: async () => mockProducts };
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: mockProducts,
+              total: mockProducts.length,
+              page: 1,
+              page_size: 20,
+              total_pages: 1,
+            }),
+          };
         }
         if (url.includes('/orders') && init?.method === 'POST') {
           return { ok: true, status: 201, json: async () => mockOrderResponse };
@@ -124,7 +134,17 @@ describe('Manual checkout and WhatsApp confirmation (US4)', () => {
           return { ok: true, status: 200, json: async () => mockCategories };
         }
         if (url.includes('/products')) {
-          return { ok: true, status: 200, json: async () => mockProducts };
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: mockProducts,
+              total: mockProducts.length,
+              page: 1,
+              page_size: 20,
+              total_pages: 1,
+            }),
+          };
         }
         if (url.includes('/orders') && init?.method === 'POST') {
           return {

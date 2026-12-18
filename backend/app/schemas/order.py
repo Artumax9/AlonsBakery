@@ -91,10 +91,19 @@ class OrderItemSchema(BaseModel):
         return float(value.quantize(Decimal("0.01")))
 
 
+class OrderStatusUpdate(BaseModel):
+    """Admin payload for updating an order's fulfillment status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: OrderStatus
+
+
 class OrderResponse(BaseModel):
     """Persisted order confirmation including WhatsApp handoff message and URL."""
 
     order_id: str
+    user_id: str | None = None
     status: OrderStatus
     customer_name: str
     customer_phone: str

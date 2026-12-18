@@ -4,6 +4,20 @@ from typing import Protocol
 
 
 @dataclass(frozen=True)
+class UserRecord:
+    """Persistence representation of a user account."""
+
+    id: str
+    name: str
+    email: str
+    phone: str | None
+    password_hash: str
+    role: str
+    is_active: bool
+    created_at: datetime
+
+
+@dataclass(frozen=True)
 class ProductRecord:
     """Persistence representation of a catalog product or combo."""
 
@@ -16,6 +30,7 @@ class ProductRecord:
     image_url: str
     is_available: bool
     sort_order: int = 0
+    deleted_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -45,31 +60,50 @@ class OrderRecord:
     whatsapp_url: str
     created_at: datetime
     items: tuple[OrderItemRecord, ...]
+    user_id: str | None = None
+
+
+class UserRepository(Protocol):
+    """Abstract data-access interface for user accounts."""
+
+    def get_by_id(self, user_id: str) -> UserRecord | None: ...
+
+    def get_by_email(self, email: str) -> UserRecord | None: ...
+
+    def create(self, user: UserRecord) -> UserRecord: ...
 
 
 class ProductRepository(Protocol):
     """Abstract data-access interface for catalog products."""
 
-    def list_all(self) -> list[ProductRecord]:
-        """Return all catalog products ordered deterministically."""
-        ...
+    def list_all(self, *, include_deleted: bool = False) -> list[ProductRecord]: ...
 
-    def get_by_id(self, product_id: str) -> ProductRecord | None:
-        """Return a single product by ID, or None if not found."""
-        ...
+    def get_by_id(
+        self,
+        product_id: str,
+        *,
+        include_deleted: bool = False,
+    ) -> ProductRecord | None: ...
+
+    def create(self, record: ProductRecord) -> ProductRecord: ...
+
+    def update(self, record: ProductRecord) -> ProductRecord: ...
 
 
 class OrderRepository(Protocol):
     """Abstract data-access interface for customer orders."""
 
-    def next_order_id(self, order_date: date) -> str:
-        """Generate the next unique human-readable Order ID for the given date."""
-        ...
+    def next_order_id(self, order_date: date) -> str: ...
 
-    def save(self, order: OrderRecord) -> OrderRecord:
-        """Persist a new order with its items and return the stored record."""
-        ...
+    def save(self, order: OrderRecord) -> OrderRecord: ...
 
-    def get_by_order_id(self, order_id: str) -> OrderRecord | None:
-        """Return an order by its human-readable Order ID, or None if not found."""
-        ...
+    def get_by_order_id(self, order_id: str) -> OrderRecord | None: ...
+
+    def list_all(
+        self,
+        *,
+        status: str | None = None,
+        user_id: str | None = None,
+    ) -> list[OrderRecord]: ...
+
+    def update_status(self, order_id: str, new_status: str) -> OrderRecord | None: ...

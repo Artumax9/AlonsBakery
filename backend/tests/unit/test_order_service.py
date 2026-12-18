@@ -19,11 +19,31 @@ class FakeProductRepo:
     def __init__(self, products: list[ProductRecord]) -> None:
         self._by_id = {p.id: p for p in products}
 
-    def list_all(self) -> list[ProductRecord]:
-        return list(self._by_id.values())
+    def list_all(self, *, include_deleted: bool = False) -> list[ProductRecord]:
+        if include_deleted:
+            return list(self._by_id.values())
+        return [p for p in self._by_id.values() if p.deleted_at is None]
 
-    def get_by_id(self, product_id: str) -> ProductRecord | None:
-        return self._by_id.get(product_id)
+    def get_by_id(
+        self,
+        product_id: str,
+        *,
+        include_deleted: bool = False,
+    ) -> ProductRecord | None:
+        item = self._by_id.get(product_id)
+        if item is None:
+            return None
+        if not include_deleted and item.deleted_at is not None:
+            return None
+        return item
+
+    def create(self, record: ProductRecord) -> ProductRecord:
+        self._by_id[record.id] = record
+        return record
+
+    def update(self, record: ProductRecord) -> ProductRecord:
+        self._by_id[record.id] = record
+        return record
 
 
 class FakeOrderRepo:
@@ -41,6 +61,27 @@ class FakeOrderRepo:
 
     def get_by_order_id(self, order_id: str) -> OrderRecord | None:
         return self.saved.get(order_id)
+
+    def list_all(
+        self,
+        *,
+        status: str | None = None,
+        user_id: str | None = None,
+    ) -> list[OrderRecord]:
+        items = list(self.saved.values())
+        if status is not None:
+            items = [item for item in items if item.status == status]
+        if user_id is not None:
+            items = [item for item in items if item.user_id == user_id]
+        return items
+
+    def update_status(self, order_id: str, new_status: str) -> OrderRecord | None:
+        existing = self.saved.get(order_id)
+        if existing is None:
+            return None
+        updated = OrderRecord(**{**existing.__dict__, "status": new_status})
+        self.saved[order_id] = updated
+        return updated
 
 
 def _catalog() -> list[ProductRecord]:

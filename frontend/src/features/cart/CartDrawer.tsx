@@ -1,4 +1,5 @@
 import { Minus, Plus, Trash2, X } from 'lucide-react';
+import { resolveProductImageUrl } from '../../api/client';
 import { useOverlayControls } from '../../hooks/useOverlayControls';
 import { es, MAX_ITEM_QUANTITY } from '../../i18n/es';
 import { formatCurrency } from '../../utils/currency';
@@ -55,7 +56,7 @@ export function CartDrawer({ isOpen, onClose, onProceedToCheckout }: CartDrawerP
               {items.map(({ product, quantity }) => (
                 <li key={product.id} className="flex gap-3 py-4">
                   <img
-                    src={product.image_url}
+                    src={resolveProductImageUrl(product.image_url)}
                     alt={product.name}
                     className="h-16 w-16 shrink-0 rounded-xl bg-amber-50 object-cover"
                   />

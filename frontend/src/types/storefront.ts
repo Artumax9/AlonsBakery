@@ -2,6 +2,38 @@ export type ProductCategory = 'desserts' | 'savory' | 'drinks' | 'combos';
 
 export type ActiveCurrency = 'ARS';
 
+export type UserRole = 'customer' | 'admin';
+
+export type OrderStatus =
+  | 'pending_whatsapp'
+  | 'confirmed'
+  | 'preparing'
+  | 'completed'
+  | 'cancelled';
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: UserRole;
+  created_at: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: 'bearer';
+  user: UserProfile;
+}
+
 export interface Category {
   id: ProductCategory;
   label: string;
@@ -15,6 +47,19 @@ export interface Product {
   category: ProductCategory;
   price: number;
   currency: ActiveCurrency;
+  image_url: string;
+  is_available: boolean;
+}
+
+export interface AdminProduct extends Product {
+  deleted_at: string | null;
+}
+
+export interface ProductFormPayload {
+  name: string;
+  description: string;
+  category: ProductCategory;
+  price: number;
   image_url: string;
   is_available: boolean;
 }
@@ -46,7 +91,8 @@ export interface OrderItemResponse {
 
 export interface OrderResponse {
   order_id: string;
-  status: 'pending_whatsapp';
+  user_id?: string | null;
+  status: OrderStatus;
   customer_name: string;
   customer_phone: string;
   notes: string | null;

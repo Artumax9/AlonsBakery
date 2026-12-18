@@ -2,20 +2,21 @@
 Project memory between sessions. Max ~50 lines.
 
 ## Current state
-- Done: Phase 0 setup (SDD template, governance, Constitution v1.0.0, `.agents/skills/`, smoke tests)
-- Done: Spec `001-phase1-storefront` committed (`4254a83`, `bc53878`) on branch `001-phase1-storefront`
-- Done: Phase 1 header polish implemented (compact inline nav search + login icon preview next to cart; 13 frontend tests + 22 backend tests green)
+- Done: Phase 1 MVP (`001-phase1-storefront`) live on `origin/main`
+- Done: Phase 2 (`002-postgres-auth-admin`) implemented, verified, and pushed to `origin/002-postgres-auth-admin` (PostgreSQL 17/SQLAlchemy + Alembic, Argon2/JWT auth, Admin Dashboard w/ soft delete + restore + image upload + order lifecycle, 20/page pagination, customer `"Mis pedidos"`)
 
 Roadmap (one spec each — Spanish & ARS first; multi-language/multi-currency last)
-- [x] 1. Phase 1 Storefront MVP: Spanish/ARS catalog (`Postres`, `Salados`, `Bebidas`, `Combos`), inline stepper (max 30), responsive drawer/toast, SQLite, WhatsApp checkout (001)
-- [ ] 2. Phase 2 Admin & Persistence: PostgreSQL, user auth (Admin/Guest), Admin Dashboard — Spanish & ARS (002)
-- [ ] 3. Phase 3 Payments & Growth: MercadoPago / receipt upload, discount codes, raffles — Spanish & ARS (003)
+- [x] 1. Phase 1 Storefront MVP: Spanish/ARS catalog (`Postres`, `Salados`, `Bebidas`, `Combos`), inline stepper (max 30), responsive drawer/toast, compact header, WhatsApp checkout (001)
+- [x] 2. Phase 2 Admin & Persistence: PostgreSQL + Alembic, user auth (Admin/Guest), Admin Dashboard (CRUD, soft-delete/restore, image upload, orders), pagination (20/page), customer `"Mis pedidos"` (002)
+- [ ] 3. Phase 3 Payments & Growth: MercadoPago / receipt upload (login-gated), discount codes, raffles for registered users — Spanish & ARS (003)
 - [ ] 4. Phase 4 Localization & Multi-Currency: English (`en`) + `USD`/`VES` selectable in any combination with `es`/`ARS` (004)
 
 ## Decisions (and why)
-- Multi-language (`en`) and multi-currency (`USD`/`VES`) deferred to the final phase (Phase 4) so Phases 1–3 ship cleanly in Spanish + `ARS` first, while keeping copy dictionaries (`src/i18n/es.ts`) and `formatCurrency` extensible.
-- Header consolidates brand, compact inline search box, login icon button (preview in Phase 1, wired to real auth in Phase 2), and cart button at the same nav level.
-- Consistent per-item max quantity of `30` across UI and backend validation.
+- SQLAlchemy 2.0 + `psycopg[binary]` + Alembic behind `Protocol` repositories (`app/core/dependencies.py`) runs on PostgreSQL 17 (`docker-compose.yml`, local port `5433` in `.env` if `5432` is taken) and fast isolated SQLite in pytest.
+- Soft delete (`deleted_at`) + restore keeps order snapshots intact and supports seasonal products.
+- Product image uploads use `MediaStorage` `Protocol` (`LocalMediaStorage` now, swappable to R2/S3/Cloudinary later) with magic-byte + 5 MB validation.
+- Guest WhatsApp checkout stays open; logged-in users get pre-filled checkout and `"Mis pedidos"` purchase history (preparing login-gated online payments & raffles in Phase 3).
 
 ## Next steps
-- Verify header polish tests & build, commit on `001-phase1-storefront`, push once GitHub remote URL is set, then draft Spec `002-postgres-auth-admin`.
+- Open/merge PR from `002-postgres-auth-admin` into `main` on GitHub.
+- Start a new branch `003-payments-discounts-raffles` from `main` and draft `specs/003-payments-discounts-raffles/spec.md`.

@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timezone
 
 from app.core.exceptions import (
@@ -7,7 +8,12 @@ from app.core.exceptions import (
     ProductUnavailableError,
 )
 from app.repositories.base import OrderItemRecord, OrderRecord, OrderRepository, ProductRepository
-from app.schemas.common import CurrencyCode, OrderStatus
+from app.schemas.common import (
+    TERMINAL_ORDER_STATUSES,
+    CurrencyCode,
+    OrderStatus,
+    PaginatedResponse,
+)
 from app.schemas.order import OrderCreate, OrderItemSchema, OrderResponse
 from app.services.product_service import cents_to_decimal
 from app.services.whatsapp_service import WhatsAppService
@@ -16,7 +22,7 @@ MAX_ITEM_QUANTITY = 30
 
 
 class OrderService:
-    """Business logic for authoritative order creation, pricing, and lookup."""
+    """Business logic for authoritative order creation, pricing, lookup, and status updates."""
 
     def __init__(
         self,
@@ -28,7 +34,12 @@ class OrderService:
         self._order_repo = order_repo
         self._whatsapp_service = whatsapp_service
 
-    def create_order(self, payload: OrderCreate) -> OrderResponse:
+    def create_order(
+        self,
+        payload: OrderCreate,
+        *,
+        user_id: str | None = None,
+    ) -> OrderResponse:
         merged_quantities: dict[str, int] = {}
         for item in payload.items:
             merged_quantities[item.product_id] = (
@@ -45,7 +56,7 @@ class OrderService:
                     f"La cantidad máxima por producto es {MAX_ITEM_QUANTITY}: {product_id}"
                 )
 
-            product = self._product_repo.get_by_id(product_id)
+            product = self._product_repo.get_by_id(product_id, include_deleted=False)
             if product is None:
                 raise ProductNotFoundError(f"Producto no encontrado: {product_id}")
             if not product.is_available:
@@ -92,6 +103,7 @@ class OrderService:
 
         record = OrderRecord(
             order_id=order_id,
+            user_id=user_id,
             status=OrderStatus.PENDING_WHATSAPP.value,
             customer_name=payload.customer_name,
             customer_phone=payload.customer_phone,
@@ -113,10 +125,52 @@ class OrderService:
             raise OrderNotFoundError(f"Pedido no encontrado: {order_id}")
         return self._record_to_schema(record)
 
+    def list_orders(
+        self,
+        *,
+        status: OrderStatus | None = None,
+        user_id: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> PaginatedResponse[OrderResponse]:
+        records = self._order_repo.list_all(
+            status=status.value if status is not None else None,
+            user_id=user_id,
+        )
+        total = len(records)
+        total_pages = max(1, math.ceil(total / page_size))
+        start = (page - 1) * page_size
+        end = start + page_size
+        return PaginatedResponse(
+            items=[self._record_to_schema(record) for record in records[start:end]],
+            total=total,
+            page=page,
+            page_size=page_size,
+            total_pages=total_pages,
+        )
+
+    def update_order_status(self, order_id: str, new_status: OrderStatus) -> OrderResponse:
+        existing = self._order_repo.get_by_order_id(order_id)
+        if existing is None:
+            raise OrderNotFoundError(f"Pedido no encontrado: {order_id}")
+
+        current_status = OrderStatus(existing.status)
+        if current_status in TERMINAL_ORDER_STATUSES:
+            raise InvalidOrderError(
+                f"El pedido #{order_id} ya está finalizado ({current_status.value}) "
+                "y no puede cambiar de estado."
+            )
+
+        updated = self._order_repo.update_status(order_id, new_status.value)
+        if updated is None:
+            raise OrderNotFoundError(f"Pedido no encontrado: {order_id}")
+        return self._record_to_schema(updated)
+
     @staticmethod
     def _record_to_schema(record: OrderRecord) -> OrderResponse:
         return OrderResponse(
             order_id=record.order_id,
+            user_id=record.user_id,
             status=OrderStatus(record.status),
             customer_name=record.customer_name,
             customer_phone=record.customer_phone,

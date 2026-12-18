@@ -1,5 +1,6 @@
 import { Minus, Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { resolveProductImageUrl } from '../../api/client';
 import { useOverlayControls } from '../../hooks/useOverlayControls';
 import { es, MAX_ITEM_QUANTITY } from '../../i18n/es';
 import type { Product } from '../../types/storefront';
@@ -38,7 +39,7 @@ export function ProductDetailModal({ product, onClose, onAddToCart }: ProductDet
       <div className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl">
         <div className="relative aspect-[3/2] w-full bg-amber-50">
           <img
-            src={product.image_url}
+            src={resolveProductImageUrl(product.image_url)}
             alt={product.name}
             className={`h-full w-full object-cover ${product.is_available ? '' : 'opacity-65 grayscale'}`}
           />

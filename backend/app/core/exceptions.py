@@ -11,7 +11,7 @@ class DomainError(Exception):
 
 
 class ProductNotFoundError(DomainError):
-    """Raised when a requested product ID does not exist."""
+    """Raised when a requested product ID does not exist or is soft-deleted."""
 
 
 class ProductUnavailableError(DomainError):
@@ -23,7 +23,27 @@ class OrderNotFoundError(DomainError):
 
 
 class InvalidOrderError(DomainError):
-    """Raised when an order violates business rules."""
+    """Raised when an order violates business rules or invalid status transition."""
+
+
+class AuthenticationError(DomainError):
+    """Raised when credentials or session token are missing, invalid, or expired."""
+
+
+class ForbiddenError(DomainError):
+    """Raised when an authenticated user lacks permissions for an operation."""
+
+
+class ConflictError(DomainError):
+    """Raised when creating a resource conflicts with an existing unique key."""
+
+
+class MediaValidationError(DomainError):
+    """Raised when an uploaded media file fails type or integrity validation."""
+
+
+class PayloadTooLargeError(DomainError):
+    """Raised when an uploaded file exceeds maximum permitted size."""
 
 
 class ConfigurationError(DomainError):
@@ -52,6 +72,42 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_invalid_order(_: Request, exc: InvalidOrderError) -> JSONResponse:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": exc.message},
+        )
+
+    @app.exception_handler(MediaValidationError)
+    async def handle_media_validation(_: Request, exc: MediaValidationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": exc.message},
+        )
+
+    @app.exception_handler(PayloadTooLargeError)
+    async def handle_payload_too_large(_: Request, exc: PayloadTooLargeError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            content={"detail": exc.message},
+        )
+
+    @app.exception_handler(AuthenticationError)
+    async def handle_authentication(_: Request, exc: AuthenticationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={"detail": exc.message},
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    @app.exception_handler(ForbiddenError)
+    async def handle_forbidden(_: Request, exc: ForbiddenError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={"detail": exc.message},
+        )
+
+    @app.exception_handler(ConflictError)
+    async def handle_conflict(_: Request, exc: ConflictError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
             content={"detail": exc.message},
         )
 

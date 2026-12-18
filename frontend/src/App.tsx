@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCategories, fetchProducts } from './api/products';
-import { LoginPreviewModal } from './components/ui/LoginPreviewModal';
+import { Pagination } from './components/ui/Pagination';
 import { Toast } from './components/ui/Toast';
+import { AdminDashboardModal } from './features/admin/AdminDashboardModal';
+import { AuthProvider } from './features/auth/AuthContext';
+import { AuthModal } from './features/auth/AuthModal';
+import { useAuth } from './features/auth/useAuth';
 import { CartProvider } from './features/cart/CartContext';
 import { CartDrawer } from './features/cart/CartDrawer';
 import { CartStickyBar } from './features/cart/CartStickyBar';
@@ -12,6 +16,7 @@ import { ProductGrid } from './features/catalog/ProductGrid';
 import { SearchBar } from './features/catalog/SearchBar';
 import { CheckoutModal } from './features/checkout/CheckoutModal';
 import { OrderConfirmationModal } from './features/checkout/OrderConfirmationModal';
+import { MyOrdersDrawer } from './features/orders/MyOrdersDrawer';
 import { es } from './i18n/es';
 import { StoreLayout } from './layouts/StoreLayout';
 import type { Category, OrderResponse, Product, ProductCategory } from './types/storefront';
@@ -21,14 +26,19 @@ const DESKTOP_BREAKPOINT_PX = 768;
 
 function StorefrontContent() {
   const { items, itemCount, addItem } = useCart();
+  const { user, logout } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderResponse | null>(null);
@@ -39,18 +49,19 @@ function StorefrontContent() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [categoriesData, productsData] = await Promise.all([
+      const [categoriesData, productsPage] = await Promise.all([
         fetchCategories(),
-        fetchProducts(),
+        fetchProducts({ page }),
       ]);
       setCategories(categoriesData);
-      setProducts(productsData);
+      setProducts(productsPage.items);
+      setTotalPages(productsPage.total_pages);
     } catch {
       setLoadError(es.catalog.loadError);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     void loadCatalog();
@@ -86,13 +97,21 @@ function StorefrontContent() {
     });
   }, [products, selectedCategory, searchQuery]);
 
+  const closeAllOverlays = useCallback(() => {
+    setSelectedProduct(null);
+    setIsAuthOpen(false);
+    setIsMyOrdersOpen(false);
+    setIsAdminOpen(false);
+    setIsCartOpen(false);
+    setToastMessage(null);
+  }, []);
+
   const handleAddToCart = useCallback(
     (product: Product, quantity: number) => {
       addItem(product, quantity);
 
       if (window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
-        setToastMessage(null);
-        setIsLoginOpen(false);
+        closeAllOverlays();
         setIsCartOpen(true);
         return;
       }
@@ -105,39 +124,63 @@ function StorefrontContent() {
         setToastMessage(null);
       }, 4000);
     },
-    [addItem],
+    [addItem, closeAllOverlays],
   );
 
-  const handleOpenProductDetail = useCallback((product: Product) => {
-    setIsCartOpen(false);
-    setIsLoginOpen(false);
-    setSelectedProduct(product);
-  }, []);
+  const handleOpenProductDetail = useCallback(
+    (product: Product) => {
+      closeAllOverlays();
+      setSelectedProduct(product);
+    },
+    [closeAllOverlays],
+  );
 
   const handleOpenCart = useCallback(() => {
-    setSelectedProduct(null);
-    setIsLoginOpen(false);
-    setToastMessage(null);
+    closeAllOverlays();
     setIsCartOpen(true);
-  }, []);
+  }, [closeAllOverlays]);
 
   const handleOpenLogin = useCallback(() => {
-    setSelectedProduct(null);
-    setIsCartOpen(false);
-    setToastMessage(null);
-    setIsLoginOpen(true);
-  }, []);
+    closeAllOverlays();
+    setIsAuthOpen(true);
+  }, [closeAllOverlays]);
+
+  const handleOpenMyOrders = useCallback(() => {
+    closeAllOverlays();
+    setIsMyOrdersOpen(true);
+  }, [closeAllOverlays]);
+
+  const handleOpenAdmin = useCallback(() => {
+    closeAllOverlays();
+    setIsAdminOpen(true);
+  }, [closeAllOverlays]);
 
   const handleResetFilters = () => {
     setSelectedCategory(null);
     setSearchQuery('');
+    setPage(1);
   };
 
   return (
     <StoreLayout
-      searchSlot={<SearchBar value={searchQuery} onChange={setSearchQuery} />}
+      searchSlot={
+        <SearchBar
+          value={searchQuery}
+          onChange={(val) => {
+            setSearchQuery(val);
+            setPage(1);
+          }}
+        />
+      }
       cartItemCount={itemCount}
+      user={user}
       onOpenLogin={handleOpenLogin}
+      onOpenMyOrders={handleOpenMyOrders}
+      onOpenAdmin={handleOpenAdmin}
+      onLogout={() => {
+        closeAllOverlays();
+        logout();
+      }}
       onOpenCart={handleOpenCart}
     >
       <section className="mb-5 rounded-2xl bg-gradient-to-br from-amber-800 via-amber-700 to-orange-700 p-5 text-white shadow-sm sm:p-7">
@@ -151,7 +194,10 @@ function StorefrontContent() {
         <CategoryTabs
           categories={categories}
           selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -169,13 +215,16 @@ function StorefrontContent() {
           </button>
         </div>
       ) : (
-        <ProductGrid
-          products={filteredProducts}
-          cartQuantities={cartQuantities}
-          onViewDetail={handleOpenProductDetail}
-          onAddToCart={handleAddToCart}
-          onResetFilters={handleResetFilters}
-        />
+        <>
+          <ProductGrid
+            products={filteredProducts}
+            cartQuantities={cartQuantities}
+            onViewDetail={handleOpenProductDetail}
+            onAddToCart={handleAddToCart}
+            onResetFilters={handleResetFilters}
+          />
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
       )}
 
       {selectedProduct && (
@@ -186,7 +235,15 @@ function StorefrontContent() {
         />
       )}
 
-      <LoginPreviewModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
+      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+
+      <MyOrdersDrawer isOpen={isMyOrdersOpen} onClose={() => setIsMyOrdersOpen(false)} />
+
+      <AdminDashboardModal
+        isOpen={isAdminOpen}
+        onClose={() => setIsAdminOpen(false)}
+        onCatalogMutated={() => void loadCatalog()}
+      />
 
       {toastMessage && !isCartOpen && (
         <Toast
@@ -232,8 +289,10 @@ function StorefrontContent() {
 
 export default function App() {
   return (
-    <CartProvider>
-      <StorefrontContent />
-    </CartProvider>
+    <AuthProvider>
+      <CartProvider>
+        <StorefrontContent />
+      </CartProvider>
+    </AuthProvider>
   );
 }

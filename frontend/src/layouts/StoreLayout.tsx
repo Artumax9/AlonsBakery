@@ -1,11 +1,16 @@
-import { ShoppingBag, User } from 'lucide-react';
+import { ClipboardList, LogOut, ShieldCheck, ShoppingBag, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { es } from '../i18n/es';
+import type { UserProfile } from '../types/storefront';
 
 interface StoreLayoutProps {
   searchSlot: ReactNode;
   cartItemCount: number;
+  user: UserProfile | null;
   onOpenLogin: () => void;
+  onOpenMyOrders: () => void;
+  onOpenAdmin: () => void;
+  onLogout: () => void;
   onOpenCart: () => void;
   children: ReactNode;
 }
@@ -13,7 +18,11 @@ interface StoreLayoutProps {
 export function StoreLayout({
   searchSlot,
   cartItemCount,
+  user,
   onOpenLogin,
+  onOpenMyOrders,
+  onOpenAdmin,
+  onLogout,
   onOpenCart,
   children,
 }: StoreLayoutProps) {
@@ -32,17 +41,55 @@ export function StoreLayout({
             {searchSlot}
           </div>
 
-          <div className="order-2 flex shrink-0 items-center gap-2 sm:order-3">
-            <button
-              type="button"
-              onClick={onOpenLogin}
-              aria-label={es.nav.loginButton}
-              title={es.nav.loginButton}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-sm font-semibold text-stone-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-950 md:px-3"
-            >
-              <User className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden md:inline">{es.nav.loginShort}</span>
-            </button>
+          <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2">
+            {user ? (
+              <>
+                {user.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdmin}
+                    aria-label={es.nav.adminButton}
+                    title={es.nav.adminButton}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-950 transition hover:bg-amber-100"
+                  >
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden md:inline">{es.nav.adminButton}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onOpenMyOrders}
+                  aria-label={es.nav.myOrdersButton}
+                  title={es.nav.myOrdersButton}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 transition hover:border-amber-300 hover:bg-amber-50"
+                >
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden md:inline">{es.nav.myOrdersButton}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  aria-label={es.nav.logoutButton}
+                  title={`${es.nav.logoutButton} (${user.name})`}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                aria-label={es.nav.loginButton}
+                title={es.nav.loginButton}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 text-sm font-semibold text-stone-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-950 md:px-3"
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden md:inline">{es.nav.loginShort}</span>
+              </button>
+            )}
 
             <button
               type="button"

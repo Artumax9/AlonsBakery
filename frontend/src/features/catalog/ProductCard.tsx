@@ -1,5 +1,6 @@
 import { Check, Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { resolveProductImageUrl } from '../../api/client';
 import { es, MAX_ITEM_QUANTITY } from '../../i18n/es';
 import type { Product } from '../../types/storefront';
 import { formatCurrency } from '../../utils/currency';
@@ -60,7 +61,7 @@ export function ProductCard({
         className="group relative block aspect-[3/2] w-full overflow-hidden bg-amber-50 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
       >
         <img
-          src={product.image_url}
+          src={resolveProductImageUrl(product.image_url)}
           alt={product.name}
           loading="lazy"
           className={`h-full w-full object-cover transition duration-300 group-hover:scale-105 ${

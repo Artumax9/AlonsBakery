@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: alons-bakery-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-alons}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alons_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-alons_bakery}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - alons_bakery_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alons} -d ${POSTGRES_DB:-alons_bakery}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  alons_bakery_pgdata:

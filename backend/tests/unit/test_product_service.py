@@ -12,11 +12,31 @@ class FakeProductRepository:
     def __init__(self, records: list[ProductRecord]) -> None:
         self._records = records
 
-    def list_all(self) -> list[ProductRecord]:
-        return list(self._records)
+    def list_all(self, *, include_deleted: bool = False) -> list[ProductRecord]:
+        if include_deleted:
+            return list(self._records)
+        return [item for item in self._records if item.deleted_at is None]
 
-    def get_by_id(self, product_id: str) -> ProductRecord | None:
-        return next((item for item in self._records if item.id == product_id), None)
+    def get_by_id(
+        self,
+        product_id: str,
+        *,
+        include_deleted: bool = False,
+    ) -> ProductRecord | None:
+        item = next((p for p in self._records if p.id == product_id), None)
+        if item is None:
+            return None
+        if not include_deleted and item.deleted_at is not None:
+            return None
+        return item
+
+    def create(self, record: ProductRecord) -> ProductRecord:
+        self._records.append(record)
+        return record
+
+    def update(self, record: ProductRecord) -> ProductRecord:
+        self._records = [record if p.id == record.id else p for p in self._records]
+        return record
 
 
 def _sample_records() -> list[ProductRecord]:
@@ -95,19 +115,19 @@ def test_list_categories_returns_all_four_in_order_with_counts() -> None:
 def test_list_products_filters_by_category() -> None:
     service = ProductService(FakeProductRepository(_sample_records()))
 
-    combos = service.list_products(category=ProductCategory.COMBOS)
+    result = service.list_products(category=ProductCategory.COMBOS)
 
-    assert len(combos) == 1
-    assert combos[0].id == "combo-desayuno-cachitos"
-    assert combos[0].price == Decimal("8900.00")
+    assert result.total == 1
+    assert result.items[0].id == "combo-desayuno-cachitos"
+    assert result.items[0].price == Decimal("8900.00")
 
 
 def test_list_products_searches_case_and_accent_insensitively() -> None:
     service = ProductService(FakeProductRepository(_sample_records()))
 
-    tequenos = service.list_products(search="tequenos")
-    jamon = service.list_products(search="JAMON")
-    papelon = service.list_products(search="papelon")
+    tequenos = service.list_products(search="tequenos").items
+    jamon = service.list_products(search="JAMON").items
+    papelon = service.list_products(search="papelon").items
 
     assert [p.id for p in tequenos] == ["tequenos-queso-6"]
     assert [p.id for p in jamon] == ["combo-desayuno-cachitos"]
@@ -120,11 +140,11 @@ def test_list_products_combines_category_search_and_available_only() -> None:
     desserts_available = service.list_products(
         category=ProductCategory.DESSERTS,
         available_only=True,
-    )
+    ).items
     combo_papelon = service.list_products(
         category=ProductCategory.COMBOS,
         search="papelon",
-    )
+    ).items
 
     assert [p.id for p in desserts_available] == ["quesillo-tradicional"]
     assert [p.id for p in combo_papelon] == ["combo-desayuno-cachitos"]

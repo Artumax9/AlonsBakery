@@ -72,7 +72,17 @@ function mockCatalogFetch() {
         return { ok: true, status: 200, json: async () => mockCategories };
       }
       if (url.includes('/products')) {
-        return { ok: true, status: 200, json: async () => mockProducts };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            items: mockProducts,
+            total: mockProducts.length,
+            page: 1,
+            page_size: 20,
+            total_pages: 1,
+          }),
+        };
       }
       return { ok: false, status: 404, json: async () => ({ detail: 'Not found' }) };
     }),
@@ -153,7 +163,7 @@ describe('Catalog browsing, search, categories, and details (US1 & US2)', () => 
 
     fireEvent.click(loginButton);
     const loginDialog = screen.getByRole('dialog', { name: /iniciar sesión/i });
-    expect(within(loginDialog).getByText(/próximamente/i)).toBeInTheDocument();
+    expect(within(loginDialog).getByLabelText(/correo electrónico/i)).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: /iniciar sesión/i })).not.toBeInTheDocument();

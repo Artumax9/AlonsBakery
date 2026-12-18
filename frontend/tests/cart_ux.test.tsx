@@ -52,7 +52,17 @@ describe('Interactive cart UX polish (inline stepper, max 30, responsive drawer/
         if (url.includes('/categories')) {
           return { ok: true, status: 200, json: async () => mockCategories };
         }
-        return { ok: true, status: 200, json: async () => mockProducts };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            items: mockProducts,
+            total: mockProducts.length,
+            page: 1,
+            page_size: 20,
+            total_pages: 1,
+          }),
+        };
       }),
     );
   });

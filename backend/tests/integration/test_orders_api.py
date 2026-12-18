@@ -105,3 +105,52 @@ def test_post_order_rejects_invalid_inputs_and_client_price_tampering(client: Te
     # Missing order GET
     missing_order = client.get("/api/v1/orders/AB-20261217-9999")
     assert missing_order.status_code == 404
+
+
+def test_authenticated_customer_order_history_and_isolation(
+    client: TestClient,
+    customer_headers: dict[str, str],
+    admin_headers: dict[str, str],
+) -> None:
+    # Logged-in customer places an order -> linked to their account
+    created = client.post(
+        "/api/v1/orders",
+        headers=customer_headers,
+        json={
+            "customer_name": "Lucía Méndez",
+            "customer_phone": "+54 9 11 4444-5555",
+            "items": [{"product_id": "quesillo-tradicional", "quantity": 1}],
+        },
+    )
+    assert created.status_code == 201
+    order_id = created.json()["order_id"]
+    assert created.json()["user_id"] is not None
+
+    # Second customer registers and sees 0 orders (strict isolation)
+    other_reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "name": "Pedro Torres",
+            "email": "pedro@example.com",
+            "password": "password123",
+        },
+    )
+    other_headers = {"Authorization": f"Bearer {other_reg.json()['access_token']}"}
+    other_orders = client.get("/api/v1/orders/me", headers=other_headers)
+    assert other_orders.status_code == 200
+    assert other_orders.json()["total"] == 0
+
+    # Admin marks Lucía's order as completed -> appears under ?status=completed
+    client.patch(
+        f"/api/v1/admin/orders/{order_id}/status",
+        headers=admin_headers,
+        json={"status": "completed"},
+    )
+    my_completed = client.get(
+        "/api/v1/orders/me",
+        headers=customer_headers,
+        params={"status": "completed"},
+    )
+    assert my_completed.status_code == 200
+    assert my_completed.json()["total"] == 1
+    assert my_completed.json()["items"][0]["order_id"] == order_id

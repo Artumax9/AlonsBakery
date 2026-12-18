@@ -1,11 +1,12 @@
 import { X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { createOrder } from '../../api/orders';
 import { useOverlayControls } from '../../hooks/useOverlayControls';
 import { es } from '../../i18n/es';
 import type { OrderResponse } from '../../types/storefront';
 import { formatCurrency } from '../../utils/currency';
+import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 
 interface CheckoutModalProps {
@@ -24,12 +25,21 @@ export function CheckoutModal({
   onOrderCreated,
 }: CheckoutModalProps) {
   const { items, total, clearCart } = useCart();
+  const { user } = useAuth();
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !user) return;
+    setCustomerName((prev) => prev || user.name);
+    if (user.phone) {
+      setCustomerPhone((prev) => prev || user.phone || '');
+    }
+  }, [isOpen, user]);
 
   useOverlayControls(isOpen, onClose);
 

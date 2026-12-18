@@ -13,10 +13,11 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Local SQLite database files
+# Local SQLite database files & uploaded user media
 *.db
 *.sqlite
 *.sqlite3
+backend/uploads/
 
 # Node / Frontend
 node_modules/
